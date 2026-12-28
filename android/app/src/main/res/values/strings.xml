@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">CosyVoice</string>
+    <string name="text">Text</string>
+    <string name="speak">Speak</string>
+    <string name="stop">Stop</string>
+    <string name="save">Save</string>
+    <string name="share">Share</string>
+    <string name="voice">Voice</string>
+    <string name="new_voice">New voice</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_voice">Delete the voice “%1$s”?</string>
+    <string name="speed">Speed: %1$s×</string>
+    <string name="quality">Quality</string>
+    <string name="q_fast">Fast</string>
+    <string name="q_balanced">Balanced</string>
+    <string name="q_best">Best</string>
+    <string name="loading">Loading the models…</string>
+    <string name="failed">Error: %1$s</string>
+    <string name="thinking">Synthesizing…</string>
+    <string name="speaking">Speaking…</string>
+    <string name="stats">%1$s s of speech in %2$s s, first sound after %3$s s</string>
+    <string name="tts_settings">System speech settings</string>
+    <string name="saved">Saved</string>
+    <string name="clone_info">Record or pick 3–12 seconds of clear speech by one person. Imitate only voices whose owners agreed to it.</string>
+    <string name="record">Record</string>
+    <string name="finish">Finish</string>
+    <string name="pick">Pick a file</string>
+    <string name="listen">Listen</string>
+    <string name="clip">Recording: %1$s s</string>
+    <string name="name">Name</string>
+    <string name="transcript">Exact words of the recording</string>
+    <string name="transcript_hint">Better likeness. Leave empty to imitate only the timbre.</string>
+    <string name="language">Language of the recording</string>
+    <string name="create">Create</string>
+    <string name="creating">Analyzing the recording…</string>
+    <string name="need_mic">The microphone permission is needed to record</string>
+    <string name="sample">Hello! I speak nine languages and run entirely on this phone.</string>
+    <string name="style">Style</string>
+    <string name="instruction">Instruction to the model (optional)</string>
+    <string name="style_neutral">Neutral</string>
+    <string name="style_loud">Loud</string>
+    <string name="style_soft">Soft</string>
+    <string name="style_slow">Slow</string>
+    <string name="style_fast">Fast</string>
+    <string name="style_happy">Happy</string>
+    <string name="style_sad">Sad</string>
+    <string name="style_angry">Angry</string>
+</resources>

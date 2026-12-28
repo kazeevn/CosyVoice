@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- a speech bubble with a sound wave, inside the 72dp safe zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M38,32h32a10,10 0,0 1,10 10v18a10,10 0,0 1,-10 10h-18l-12,11v-11h-2a10,10 0,0 1,-10 -10v-18a10,10 0,0 1,10 -10zM40,47v8h4v-8zM48,41v20h4v-20zM56,45v12h4v-12zM64,48v6h4v-6z" />
+</vector>

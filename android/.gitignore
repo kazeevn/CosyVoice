@@ -1,0 +1,15 @@
+# the repository ignores *build*
+!*.gradle.kts
+.gradle/
+build/
+.cxx/
+local.properties
+*.iml
+.idea/
+__pycache__/
+# downloads, weights and experiments
+/work/
+/third_party/
+# made by convert/ (see README.md)
+/app/src/main/assets/cosyvoice/*
+!/app/src/main/assets/cosyvoice/voices/

@@ -7,8 +7,8 @@ import androidx.core.content.edit
 class Settings(context: Context) {
     private val p: SharedPreferences = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    var voice: String
-        get() = p.getString("voice", null) ?: Voices.DEFAULT
+    var voice: String?
+        get() = p.getString("voice", null)
         set(v) = p.edit { putString("voice", v) }
     var steps: Int
         get() = p.getInt("steps", DEFAULT_STEPS)

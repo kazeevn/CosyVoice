@@ -122,5 +122,43 @@ val checkModelAssets = tasks.register("checkModelAssets") {
 }
 tasks.named("preBuild") { dependsOn(checkModelAssets) }
 
+// Built-in voices: use -Pcosyvoice.voices / COSYVOICE_VOICES, or gitignored android/voices/ if present;
+// otherwise fall back to the public-domain LibriVox voices in src/main/voices/.
+abstract class StageVoicesTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val src = sourceDir.get().asFile
+        val dst = outputDir.get().asFile.resolve("cosyvoice/voices")
+        dst.deleteRecursively()
+        dst.mkdirs()
+        val manifest = src.resolve("voices.json")
+        if (!manifest.exists()) throw GradleException("Missing $manifest")
+        manifest.copyTo(dst.resolve("voices.json"), overwrite = true)
+        src.listFiles { f -> f.isFile && f.extension == "voice" }.orEmpty().forEach {
+            it.copyTo(dst.resolve(it.name), overwrite = true)
+        }
+    }
+}
+
+val voicesSourceDir = (findProperty("cosyvoice.voices") ?: System.getenv("COSYVOICE_VOICES"))?.toString()?.let(::file)
+    ?: rootProject.file("voices").takeIf { it.isDirectory }
+    ?: file("src/main/voices")
+
+androidComponents {
+    onVariants { variant ->
+        val task = tasks.register<StageVoicesTask>("stage${variant.name.replaceFirstChar(Char::uppercase)}Voices") {
+            sourceDir.set(voicesSourceDir)
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(task, StageVoicesTask::outputDir)
+    }
+}
+
 // The debug keystore (release fallback) is created by the debug signing validation.
 tasks.matching { it.name == "validateSigningRelease" }.configureEach { dependsOn("validateSigningDebug") }

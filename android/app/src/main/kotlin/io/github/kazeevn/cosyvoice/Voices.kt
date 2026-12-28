@@ -4,6 +4,7 @@ import android.content.Context
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** A recording that the model imitates. [language]: ISO 639-1. */
@@ -14,21 +15,25 @@ data class VoiceInfo(val id: String, val name: String, val language: String, val
 }
 
 object Voices {
-    const val DEFAULT = "anastasia"
+    @Volatile
+    private var cachedBuiltIn: List<VoiceInfo>? = null
 
-    /** Readers of LibriVox, public domain (see README.md). */
-    val BUILT_IN = listOf(
-        VoiceInfo("anastasia", "Анастасия", "ru", true),
-        VoiceInfo("xenia", "Ксения", "ru", true),
-        VoiceInfo("mark", "Марк", "ru", true),
-        VoiceInfo("tovarisch", "Товарищ", "ru", true),
-    )
+    /** Built-in voices declared in cosyvoice/voices/voices.json (public LibriVox by default, or local override). */
+    fun builtIn(context: Context): List<VoiceInfo> = cachedBuiltIn ?: synchronized(this) {
+        cachedBuiltIn ?: context.assets.open("cosyvoice/voices/voices.json").bufferedReader().use { r ->
+            val arr = JSONArray(r.readText())
+            List(arr.length()) { i ->
+                val o = arr.getJSONObject(i)
+                VoiceInfo(o.getString("id"), o.getString("name"), o.getString("language"), true)
+            }
+        }.also { cachedBuiltIn = it }
+    }
 
     private fun dir(context: Context) = File(context.filesDir, "voices").apply { mkdirs() }
 
     fun file(context: Context, id: String) = File(dir(context), "$id.voice")
 
-    fun all(context: Context): List<VoiceInfo> = BUILT_IN + dir(context).listFiles { f -> f.extension == "json" }.orEmpty().sortedBy { it.lastModified() }.mapNotNull { f ->
+    fun all(context: Context): List<VoiceInfo> = builtIn(context) + dir(context).listFiles { f -> f.extension == "json" }.orEmpty().sortedBy { it.lastModified() }.mapNotNull { f ->
         runCatching { JSONObject(f.readText()).let { VoiceInfo(f.nameWithoutExtension, it.getString("name"), it.getString("language"), false) } }.getOrNull()
     }
 

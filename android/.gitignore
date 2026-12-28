@@ -10,6 +10,7 @@ __pycache__/
 # downloads, weights and experiments
 /work/
 /third_party/
+# optional local/private built-in voices override (see app/build.gradle.kts)
+/voices/
 # made by convert/ (see README.md)
 /app/src/main/assets/cosyvoice/*
-!/app/src/main/assets/cosyvoice/voices/

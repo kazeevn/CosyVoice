@@ -21,8 +21,13 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.After;
@@ -161,6 +166,39 @@ public class DeviceTest {
         assertEquals(-1, provide("2", "Это очень длинное предложение, которое будет прервано задолго до того, как оно закончится, потому что ждать его нет смысла.", 300), 0);
         assertTrue(provide("3", "Проверка.", -1) > 0.4);
         assertEquals(0, provide("4", "…", -1), 0);
+    }
+
+    /** Two requests under way against one after another, taking turns because the phone warms up. */
+    @Test
+    public void overlap() throws Exception {
+        String[] text = {
+            "Мы собирались друг у друга, где, кроме своих мундиров, не видали ничего.", "Что было делать?",
+            "Один только человек принадлежал нашему обществу, не будучи военным.", "Ему было около тридцати пяти лет, и мы за то почитали его стариком.",
+            "Опытность давала ему перед нами многие преимущества.", "Никто не знал ни его состояния, ни его доходов."};
+        provide("warm-up", "Проверка.", -1);
+        double[] alone = new double[text.length];
+        for (int round = 0; round < 2; round++) {
+            for (int threads = 1; threads <= 2; threads++) {
+                ExecutorService pool = Executors.newFixedThreadPool(threads);
+                long t = SystemClock.elapsedRealtime();
+                List<Future<Double>> all = new ArrayList<>();
+                for (int i = 0; i < text.length; i++) {
+                    String id = round + "-" + threads + "-" + i, s = text[i];
+                    all.add(pool.submit(() -> provide(id, s, -1)));
+                }
+                double sum = 0;
+                for (int i = 0; i < text.length; i++) {
+                    double s = all.get(i).get();
+                    if (threads == 1) alone[i] = s;
+                    assertEquals(text[i], alone[i], s, 0);
+                    assertTrue(text[i], s > 0.4);
+                    sum += s;
+                }
+                pool.shutdown();
+                double took = (SystemClock.elapsedRealtime() - t) / 1e3;
+                Log.i("CosyVoiceTest", String.format(Locale.ROOT, "%d under way: %.1f s of speech in %.1f s, %.2f", threads, sum, took, took / sum));
+            }
+        }
     }
 
     /** A clone of the recording behind a built-in voice, against what the original models made of it on the computer. */

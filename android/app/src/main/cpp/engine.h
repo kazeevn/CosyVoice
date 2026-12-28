@@ -22,6 +22,7 @@ struct Params {
   uint32_t seed = 0;
   bool prompt_llm = true;     // false: the voice only conditions the flow ("cross-lingual" and instruct modes)
   float speed = 1;
+  bool whole = false;         // the audio is only of use once complete: fill the windows instead of starting early
 };
 
 struct Stats {
@@ -45,12 +46,52 @@ class Engine {
   Flow& flow() { return flow_; }
   Vocoder& vocoder() { return vocoder_; }
 
+  // Ends the running speak() or render().
   void cancel() { cancelled_ = true; }
 
   // Speaks the segments (text tokens, including the instruction prefix `system`) one after another.
   // sink gets the audio in order, on the calling thread; it returns false to stop.
   Stats speak(const std::vector<int>& system, const std::vector<std::vector<int>>& segments, const Voice& voice,
               const Params& p, const std::function<bool(const float*, int)>& sink) {
+    return sound(voice, p, sink, [&](Channel<Tokens>& tokens, Stats& st) {
+      run_llm(system, segments, voice, p, [&](int token) {
+        ++st.tokens;
+        return !cancelled_ && tokens.push({token});
+      }, st);
+    });
+  }
+
+  // The two halves of speak(). Different texts can be in each at the same time: generate() only takes the language
+  // model, render() the rest. Each of them, and speak(), may only run once at a time.
+  // generate() returns the speech tokens; it stops when go(), called on this thread for every token, returns false.
+  std::vector<int> generate(const std::vector<int>& system, const std::vector<std::vector<int>>& segments, const Voice& voice,
+                            const Params& p, const std::function<bool()>& go) {
+    KeepAffinity keep;
+    std::vector<int> out;
+    Stats st;
+    run_llm(system, segments, voice, p, [&](int token) {
+      out.push_back(token);
+      return go();
+    }, st);
+    return out;
+  }
+
+  Stats render(const std::vector<int>& speech, const Voice& voice, const Params& p, const std::function<bool(const float*, int)>& sink) {
+    return sound(voice, p, sink, [&](Channel<Tokens>& tokens, Stats& st) {
+      st.tokens = static_cast<int>(speech.size());
+      for (int t : speech)
+        if (!tokens.push({t})) return;
+    });
+  }
+
+ private:
+  struct Tokens;
+  template <class T>
+  class Channel;
+
+  // Turns the tokens that `feed` makes, on a thread of its own, into audio.
+  template <class Feed>
+  Stats sound(const Voice& voice, const Params& p, const std::function<bool(const float*, int)>& sink, Feed feed) {
     cancelled_ = false;
     error_ = nullptr;
     playing_since_ = 0;
@@ -58,7 +99,7 @@ class Engine {
     const double t0 = now_ms();
     Channel<Tokens> tokens;
     Channel<Mel> mels(2);
-    std::thread llm([&] { guard([&] { run_llm(system, segments, voice, p, tokens, st); }, tokens, mels); tokens.finish(); });
+    std::thread source([&] { guard([&] { feed(tokens, st); }, tokens, mels); tokens.finish(); });
     Avoid off(Llm::kCores);  // this thread and the next
     std::thread flow([&] { guard([&] { run_flow(voice, flow_.nearest_steps(p.steps), p, tokens, mels, st); }, tokens, mels); mels.finish(); });
     guard([&] {
@@ -83,14 +124,13 @@ class Engine {
     }, tokens, mels);
     tokens.close();
     mels.close();
-    llm.join();
+    source.join();
     flow.join();
     st.total_ms = now_ms() - t0;
     if (error_) std::rethrow_exception(error_);
     return st;
   }
 
- private:
   struct Tokens {
     int token;
   };
@@ -158,9 +198,10 @@ class Engine {
   }
 
   void run_llm(const std::vector<int>& system, const std::vector<std::vector<int>>& segments, const Voice& voice,
-               const Params& p, Channel<Tokens>& out, Stats& st) {
+               const Params& p, const std::function<bool(int)>& sink, Stats& st) {
     llm_.enter();
-    for (size_t i = 0; i < segments.size() && !cancelled_; ++i) {
+    bool more = true;
+    for (size_t i = 0; i < segments.size() && more; ++i) {
       double t = now_ms();
       std::vector<int> text = system;
       if (p.prompt_llm) text.insert(text.end(), voice.text.begin(), voice.text.end());
@@ -169,10 +210,7 @@ class Engine {
       lp.seed = p.seed + static_cast<uint32_t>(i);
       lp.min_tokens = 2 * static_cast<int>(segments[i].size());
       lp.max_tokens = 20 * static_cast<int>(segments[i].size());
-      llm_.generate(text, p.prompt_llm ? voice.speech : std::vector<int>(), lp, [&](int token) {
-        ++st.tokens;
-        return !cancelled_ && out.push({token});
-      });
+      llm_.generate(text, p.prompt_llm ? voice.speech : std::vector<int>(), lp, [&](int token) { return more = sink(token); });
       st.llm_ms += now_ms() - t;
     }
   }
@@ -184,7 +222,7 @@ class Engine {
   }
 
   // The segments' tokens form one stream. A window takes the TPU the same time however much of it is
-  // new, so windows are filled as far as playback allows; only the first one is cut short.
+  // new, so windows are filled as far as playback allows; only the first one is cut short (not if p.whole).
   void run_flow(const Voice& voice, int steps, const Params& p, Channel<Tokens>& in, Channel<Mel>& out, Stats& st) {
     // the end of the recording is what the speech continues
     const int prompt = std::min<int>(kPromptMax, voice.speech.size());
@@ -206,8 +244,8 @@ class Engine {
       Tokens x;
       while (!ended) {
         const int have = static_cast<int>(t.size()) - done - Flow::kLookahead;
-        if (have >= (done ? most : least)) break;
-        if (have >= least) {
+        if (have >= (done || p.whole ? most : least)) break;
+        if (have >= least && !p.whole) {
           double since = playing_since_, deadline = (since > 0 ? since : now_ms()) + made - window - kAfter;
           if (deadline <= now_ms()) break;
           if (in.pop_until(x, deadline)) t.push_back(x.token);

@@ -7,6 +7,11 @@ internal object Native {
         fun audio(samples: ShortArray): Boolean
     }
 
+    fun interface Check {
+        /** Whether to go on. */
+        fun go(): Boolean
+    }
+
     init {
         System.loadLibrary("cosyvoice")
     }
@@ -17,7 +22,7 @@ internal object Native {
 
     external fun destroy(engine: Long)
 
-    /** Makes the running [speak] return early; from any thread. */
+    /** Makes the running [speak] or [render] return early; from any thread. */
     external fun cancel(engine: Long)
 
     /** Returns first audio, total, LLM, flow, vocoder, audio duration (ms); speech tokens; flow windows. */
@@ -25,4 +30,12 @@ internal object Native {
         engine: Long, system: IntArray, segments: Array<IntArray>, voice: ByteArray,
         steps: Int, seed: Int, promptLlm: Boolean, speed: Float, sink: Sink,
     ): DoubleArray
+
+    /** The first half of [speak]: the speech tokens. One text can be here while another one is in [render]. */
+    external fun generate(
+        engine: Long, system: IntArray, segments: Array<IntArray>, voice: ByteArray, seed: Int, promptLlm: Boolean, check: Check,
+    ): IntArray
+
+    /** The second half, for audio that is only used once it is complete. Returns the same as [speak]. */
+    external fun render(engine: Long, tokens: IntArray, voice: ByteArray, steps: Int, sink: Sink): DoubleArray
 }

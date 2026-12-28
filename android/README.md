@@ -45,6 +45,8 @@ Pixel 8a, cool, voice "Анастасия", a 14 s sentence. RTF is synthesis ti
 
 ¹ Cosine of the CAM++ speaker embeddings, mean of two voices. ² The phone was already warm.
 
+* Through `SynthesisProvider`, which makes whole sentences: 0.68 with two requests under way, 1.00 with one; once the
+  phone is warm, 1.02 and 1.31 (`DeviceTest.overlap`).
 * First sound of a short phrase after 2–3 s. Loading takes 2–5 s, 20 s once after installation.
 * After some minutes of uninterrupted synthesis the phone throttles its CPU to less than half the speed; then
   synthesis falls to about real time or somewhat below, and there can be pauses.

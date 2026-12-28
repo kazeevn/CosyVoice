@@ -27,7 +27,10 @@ data class Request(
 
 data class Stats(val firstAudioMs: Double, val totalMs: Double, val llmMs: Double, val flowMs: Double, val vocoderMs: Double, val audioMs: Double, val tokens: Int, val windows: Int)
 
-/** The process-wide engine: loaded once in the background, shared by the service and the UI, one request at a time. */
+/**
+ * The process-wide engine: loaded once in the background, shared by the service, the provider and the UI. One request at
+ * a time, except that [generate] and [render] can work on different ones.
+ */
 object Speech {
     enum class State { IDLE, LOADING, READY, FAILED }
 
@@ -45,9 +48,20 @@ object Speech {
         private set
 
     // counts the cancellations: one that comes before its request reaches the engine isn't lost
-    @Volatile var cancellations = 0
-        private set
-    @Volatile private var running = 0L
+    @Volatile private var cancellations = 0
+    // what uses the sound half: SPEAKING, a Job or null. Native.cancel is only called while it is held.
+    private var user: Any? = null
+    private val userLock = Any()
+    private val SPEAKING = Any()
+
+    /** A request to [generate] and [render]. */
+    class Job {
+        @Volatile var cancelled = false
+            internal set
+    }
+
+    /** What [generate] made of a request, for [render]. */
+    class Draft internal constructor(internal val request: Request, internal val voice: ByteArray, internal val tokens: IntArray, internal val ms: Long)
 
     @Synchronized
     private fun loadAsync(context: Context): Future<Loaded> {
@@ -99,40 +113,96 @@ object Speech {
 
     fun tokenize(context: Context, text: String): IntArray = loadAsync(context).get().tokenizer.encode(text)
 
-    /** Blocks until everything is spoken, [sink] returns false or [cancel] is called. Returns null if there is nothing to say. */
-    fun speak(context: Context, r: Request, sink: (ShortArray) -> Boolean): Stats? {
-        val ticket = cancellations
-        val l = loadAsync(context).get()
+    // Everything the language model needs to know, or null if there is nothing to say.
+    private class Prompt(val system: IntArray, val segments: Array<IntArray>, val voice: ByteArray, val continues: Boolean)
+
+    private fun prompt(context: Context, l: Loaded, r: Request): Prompt? {
         val segments = l.script.segments(r.text, r.language)
         if (segments.isEmpty()) return null
         val style = r.style.trim()
         val system = l.tokenizer.encode(if (style.isEmpty()) SYSTEM else "You are a helpful assistant. $style<|endofprompt|>")
-        val voice = r.voice.read(context)
         // The recording's text and speech are what the language model continues. With an instruction, or when the
         // languages differ (the accent would carry over), it only gets the text, and the voice comes from the flow model.
         val continues = style.isEmpty() && r.voice.language == r.language
-        synchronized(this.engineLock) {
-            if (ticket != cancellations) return null
-            running = l.engine
-            try {
-                val s = Native.speak(l.engine, system, segments.toTypedArray(), voice, r.steps, r.seed, continues, r.speed) {
-                    ticket == cancellations && sink(it)
+        return Prompt(system, segments.toTypedArray(), r.voice.read(context), continues)
+    }
+
+    /** Blocks until everything is spoken, [sink] returns false or [cancel] is called. Returns null if there is nothing to say. */
+    fun speak(context: Context, r: Request, sink: (ShortArray) -> Boolean): Stats? {
+        val ticket = cancellations
+        val l = loadAsync(context).get()
+        val p = prompt(context, l, r) ?: return null
+        synchronized(llmLock) {
+            synchronized(soundLock) {
+                if (ticket != cancellations) return null
+                return using(SPEAKING) {
+                    stats(Native.speak(l.engine, p.system, p.segments, p.voice, r.steps, r.seed, p.continues, r.speed) {
+                        ticket == cancellations && sink(it)
+                    })
                 }
-                return Stats(s[0], s[1], s[2], s[3], s[4], s[5], s[6].toInt(), s[7].toInt()).also {
-                    Log.i(TAG, "%.1f s of speech in %.1f s (first after %.1f s; LLM %.1f, flow %.1f in %d windows, vocoder %.1f)".format(
-                        it.audioMs / 1e3, it.totalMs / 1e3, it.firstAudioMs / 1e3, it.llmMs / 1e3, it.flowMs / 1e3, it.windows, it.vocoderMs / 1e3))
-                }
-            } finally {
-                running = 0
             }
         }
     }
 
-    private val engineLock = Any()
+    /**
+     * The first half of [speak], for requests that are only used once complete; the request's speed is ignored. Returns
+     * null if there is nothing to say or [job] is cancelled.
+     */
+    fun generate(context: Context, r: Request, job: Job): Draft? {
+        val l = loadAsync(context).get()
+        val p = prompt(context, l, r) ?: return null
+        synchronized(llmLock) {
+            if (job.cancelled) return null
+            val t0 = SystemClock.elapsedRealtime()
+            val tokens = Native.generate(l.engine, p.system, p.segments, p.voice, r.seed, p.continues) { !job.cancelled }
+            return if (job.cancelled) null else Draft(r, p.voice, tokens, SystemClock.elapsedRealtime() - t0)
+        }
+    }
 
+    /** The second half: blocks until everything is spoken, [sink] returns false or [job] is cancelled. */
+    fun render(context: Context, draft: Draft, job: Job, sink: (ShortArray) -> Boolean) {
+        val l = loadAsync(context).get()
+        synchronized(soundLock) {
+            if (job.cancelled) return
+            using(job) {
+                val s = Native.render(l.engine, draft.tokens, draft.voice, draft.request.steps) { !job.cancelled && sink(it) }
+                s[2] = draft.ms.toDouble()
+                stats(s)
+            }
+        }
+    }
+
+    private inline fun <T> using(who: Any, block: () -> T): T {
+        synchronized(userLock) { user = who }
+        try {
+            return block()
+        } finally {
+            synchronized(userLock) { user = null }
+        }
+    }
+
+    private fun stats(s: DoubleArray) = Stats(s[0], s[1], s[2], s[3], s[4], s[5], s[6].toInt(), s[7].toInt()).also {
+        Log.i(TAG, "%.1f s of speech in %.1f s (first after %.1f s; LLM %.1f, flow %.1f in %d windows, vocoder %.1f)".format(
+            it.audioMs / 1e3, it.totalMs / 1e3, it.firstAudioMs / 1e3, it.llmMs / 1e3, it.flowMs / 1e3, it.windows, it.vocoderMs / 1e3))
+    }
+
+    // the language model, and the other two stages; whoever needs both takes them in this order
+    private val llmLock = Any()
+    private val soundLock = Any()
+
+    /** Stops [speak]. */
     fun cancel() {
         cancellations++
-        running.let { if (it != 0L) Native.cancel(it) }
+        stop(SPEAKING)
+    }
+
+    fun cancel(job: Job) {
+        job.cancelled = true
+        stop(job)
+    }
+
+    private fun stop(who: Any) = synchronized(userLock) {
+        if (user === who) future?.let { Native.cancel(it.get().engine) }
     }
 
     private const val SYSTEM = "You are a helpful assistant.<|endofprompt|>"

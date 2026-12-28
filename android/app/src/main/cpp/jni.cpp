@@ -60,7 +60,8 @@ extern "C" {
 // The file descriptors only have to stay open during the call.
 JNIEXPORT jlong JNICALL Java_io_github_kazeevn_cosyvoice_Native_create(JNIEnv* env, jobject, jstring lib_dir, jstring cache_dir,
                                                                        jobjectArray names, jintArray fds, jlongArray offsets,
-                                                                       jlongArray sizes) try {
+                                                                       jlongArray sizes, jint threads, jint poll,
+                                                                       jboolean prefix) try {
   std::map<std::string, cv::Blob> blobs;
   auto fd = ints(env, fds);
   std::vector<jlong> at(fd.size()), size(fd.size());
@@ -75,7 +76,7 @@ JNIEXPORT jlong JNICALL Java_io_github_kazeevn_cosyvoice_Native_create(JNIEnv* e
         if (i == blobs.end()) throw std::runtime_error("missing " + n);
         return i->second;
       },
-      str(env, cache_dir)));
+      str(env, cache_dir), {threads, poll, bool(prefix)}));
 } catch (const std::exception& e) {
   raise(env, e.what());
   return 0;
@@ -106,11 +107,14 @@ JNIEXPORT jintArray JNICALL Java_io_github_kazeevn_cosyvoice_Native_generate(JNI
   cv::Params p;
   p.seed = static_cast<uint32_t>(seed), p.prompt_llm = prompt_llm && !v.text.empty();
   jmethodID go = env->GetMethodID(env->GetObjectClass(check), "go", "()Z");
+  double start = cv::now_ms(), first = 0;
   auto t = reinterpret_cast<cv::Engine*>(h)->generate(ints(env, system), lists(env, segments), v, p, [&] {
+    if (first == 0) first = cv::now_ms();
     bool more = env->CallBooleanMethod(check, go);
     return more && !env->ExceptionCheck();
   });
   if (env->ExceptionCheck()) return nullptr;
+  if (first) __android_log_print(ANDROID_LOG_INFO, "CosyBench", "prefill=%.1f decode=%.1f tokens=%zu", first - start, cv::now_ms() - first, t.size());
   jintArray a = env->NewIntArray(t.size());
   env->SetIntArrayRegion(a, 0, t.size(), t.data());
   return a;

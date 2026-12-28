@@ -1,5 +1,6 @@
 package io.github.kazeevn.cosyvoice;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -15,6 +16,7 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.InputStream;
@@ -44,6 +46,10 @@ public class DeviceTest {
 
     @Before
     public void connect() throws Exception {
+        Bundle args = InstrumentationRegistry.getArguments();
+        Tuning.INSTANCE.setThreads(Integer.parseInt(args.getString("threads", "4")));
+        Tuning.INSTANCE.setPoll(Integer.parseInt(args.getString("poll", "50")));
+        Tuning.INSTANCE.setPrefix(Boolean.parseBoolean(args.getString("prefix", "true")));
         CountDownLatch ready = new CountDownLatch(1);
         AtomicInteger status = new AtomicInteger(-1);
         tts = new TextToSpeech(app, s -> { status.set(s); ready.countDown(); }, app.getPackageName());
@@ -132,24 +138,37 @@ public class DeviceTest {
 
     /** The records of a synthesis through SynthesisProvider: seconds of speech, or -1 if the stream was cut off. */
     private double provide(String id, String text, long cancelAfter) throws Exception {
+        return read(open(id, text), id, cancelAfter, null);
+    }
+
+    private DataInputStream open(String id, String text) throws Exception {
+        return open(id, text, 0);
+    }
+
+    private DataInputStream open(String id, String text, int voice) throws Exception {
         Bundle opts = new Bundle();
         opts.putString("id", id);
         opts.putString("text", text);
-        opts.putString("voice", Voices.INSTANCE.builtIn(app).get(0).getId());
+        opts.putString("voice", Voices.INSTANCE.builtIn(app).get(voice).getId());
         opts.putString("language", "ru-RU");
         Uri uri = Uri.parse("content://" + app.getPackageName() + ".synthesis");
+        return new DataInputStream(new BufferedInputStream(
+                app.getContentResolver().openTypedAssetFileDescriptor(Uri.withAppendedPath(uri, "synthesize"), "*/*", opts).createInputStream()));
+    }
+
+    private double read(DataInputStream in, String id, long cancelAfter, ByteArrayOutputStream capture) throws Exception {
         int bytes = 0;
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(
-                app.getContentResolver().openTypedAssetFileDescriptor(Uri.withAppendedPath(uri, "synthesize"), "*/*", opts).createInputStream()))) {
+        try (in) {
             if (cancelAfter >= 0) {
                 Thread.sleep(cancelAfter);
-                app.getContentResolver().call(uri, "cancel", id, null);
+                app.getContentResolver().call(Uri.parse("content://" + app.getPackageName() + ".synthesis"), "cancel", id, null);
             }
             for (int tag; (tag = in.read()) != 'E'; ) {
                 if (tag == -1) return -1;
                 assertEquals(tag == 'X' ? in.readUTF() : "record", 'A', tag);
                 byte[] pcm = new byte[in.readInt()];
                 in.readFully(pcm);
+                if (capture != null) capture.write(pcm);
                 bytes += pcm.length;
             }
         }
@@ -166,6 +185,93 @@ public class DeviceTest {
         assertEquals(-1, provide("2", "Это очень длинное предложение, которое будет прервано задолго до того, как оно закончится, потому что ждать его нет смысла.", 300), 0);
         assertTrue(provide("3", "Проверка.", -1) > 0.4);
         assertEquals(0, provide("4", "…", -1), 0);
+    }
+
+    private static final String[] PROSE = {
+        "Мы собирались друг у друга, где, кроме своих мундиров, не видали ничего.", "Что было делать?",
+        "Один только человек принадлежал нашему обществу, не будучи военным.",
+        "Ему было около тридцати пяти лет, и мы за то почитали его стариком.",
+        "Опытность давала ему перед нами многие преимущества.", "Никто не знал ни его состояния, ни его доходов.",
+        "Он всегда ходил пешком, в изношенном чёрном сюртуке, а держал открытый стол для всех офицеров нашего полка.",
+        "Мы не знали его имени."
+    };
+
+    /** Capture the first pass for comparison with unmodified Balanced output. */
+    private double benchmarkRequest(int i, DataInputStream in) throws Exception {
+        ByteArrayOutputStream capture = i < PROSE.length ? new ByteArrayOutputStream() : null;
+        double seconds = read(in, "bench-" + i, -1, capture);
+        if (capture != null) Files.write(new File(out, "bench-" + i + ".pcm").toPath(), capture.toByteArray());
+        return seconds;
+    }
+
+    @Test
+    public void changingVoiceInvalidatesPrefix() throws Exception {
+        ByteArrayOutputStream first = new ByteArrayOutputStream(), again = new ByteArrayOutputStream();
+        assertTrue(read(open("first", PROSE[1]), "first", -1, first) > 0);
+        assertTrue(read(open("different", PROSE[7], 1), "different", -1, null) > 0);
+        assertTrue(read(open("again", PROSE[1]), "again", -1, again) > 0);
+        assertArrayEquals(first.toByteArray(), again.toByteArray());
+    }
+
+    @Test
+    public void cancelOneOfTwo() throws Exception {
+        provide("warm-up", "Проверка.", -1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Double> cancelled = pool.submit(() -> provide("cancelled", PROSE[6], 400));
+            Future<Double> kept = pool.submit(() -> provide("kept", PROSE[2], -1));
+            assertEquals(-1, cancelled.get(90, TimeUnit.SECONDS), 0);
+            assertTrue(kept.get(90, TimeUnit.SECONDS) > 1);
+            assertTrue(provide("after", "Проверка.", -1) > 0.4);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /** Run explicitly with -e seconds 900. Keep two pipes in flight, in submission order. */
+    @Test
+    public void sustained() throws Exception {
+        Bundle args = InstrumentationRegistry.getArguments();
+        org.junit.Assume.assumeTrue(args.containsKey("seconds"));
+        int seconds = Integer.parseInt(args.getString("seconds"));
+        assertTrue(seconds > 0);
+        Settings settings = new Settings(app);
+        assertEquals(6, settings.getSteps());
+        assertEquals("", settings.getStyle());
+        android.os.PowerManager pm = app.getSystemService(android.os.PowerManager.class);
+        provide("warm-up", "Проверка.", -1);
+        long start = SystemClock.elapsedRealtime(), prev = start, end = start + seconds * 1000L;
+        long tail = end - Math.min(seconds * 500L, 300000L);
+        double total = 0, last = 0;
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        java.util.ArrayDeque<Future<Double>> queue = new java.util.ArrayDeque<>();
+        try {
+            int sent = 0, received = 0;
+            while (prev < end) {
+                while (queue.size() < 2) {
+                    int i = sent++;
+                    DataInputStream in = open("bench-" + i, PROSE[i % PROSE.length]);
+                    queue.add(pool.submit(() -> benchmarkRequest(i, in)));
+                }
+                double audio = queue.remove().get(120, TimeUnit.SECONDS);
+                assertTrue(audio > 0);
+                long now = SystemClock.elapsedRealtime();
+                // Prorate the two intervals straddling the measurement boundaries.
+                long from = Math.min(prev, now - 1);
+                total += audio * (Math.min(now, end) - from) / (now - from);
+                last += audio * Math.max(0L, Math.min(now, end) - Math.max(from, tail)) / (now - from);
+                Log.i("CosyBench", "request=" + received++ + " elapsed=" + (now - start) + " audio=" + audio
+                        + " thermal=" + pm.getCurrentThermalStatus() + " nativeBytes=" + android.os.Debug.getNativeHeapAllocatedSize());
+                prev = now;
+            }
+            for (Future<Double> f : queue) assertTrue(f.get(120, TimeUnit.SECONDS) > 0);
+            String result = String.format(Locale.ROOT, "seconds=%d rtf=%.4f tailSeconds=%d tailAudio=%.3f tailRTF=%.4f",
+                    seconds, seconds / total, (end - tail) / 1000, last, (end - tail) / (1000 * last));
+            Log.i("CosyBench", result);
+            System.out.println(result);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     /** Two requests under way against one after another, taking turns because the phone warms up. */

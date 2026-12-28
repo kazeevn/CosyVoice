@@ -6,7 +6,7 @@ hift.bin       the linear layer that mixes the 9 harmonics
 The excitation, its STFT and the inverse STFT are computed by the app (vocoder.h).
 Everything is causal but for 3 (f0) and 4 (mel) frames, so windows with enough left context reproduce the
 whole; the frames beyond the end of an utterance must be zeros.
-Usage: export_hift.py HF_DIR OUT_DIR
+Usage: export_hift.py HF_DIR OUT_DIR [WINDOW]
 """
 import os
 import sys
@@ -17,7 +17,7 @@ import torch.nn.functional as F
 from torch import nn
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
-W = 96
+W = 160
 RES_K, RES_D = (3, 7, 11), (1, 3, 5)
 
 
@@ -122,12 +122,13 @@ class Decoder(nn.Module):
 
 def main():
     hf, out = sys.argv[1:3]
+    window = int(sys.argv[3]) if len(sys.argv) > 3 else W
     os.makedirs(out, exist_ok=True)
     torch.set_grad_enabled(False)
     g = load_original(f'{hf}/hift.pt')
     f0, dec = F0(g).eval(), Decoder(g).eval()
     # against the original, on a noisy but plausible input
-    mel = F.interpolate(torch.randn(1, 80, 12) * 2 - 5, size=W, mode='linear')
+    mel = F.interpolate(torch.randn(1, 80, 12) * 2 - 5, size=window, mode='linear')
     ref = g.f0_predictor(mel)
     print('f0 error', (f0(mel) - ref).abs().max().item(), 'Hz')
     s, _, _ = g.m_source(g.f0_upsamp(ref[:, None]).transpose(1, 2))

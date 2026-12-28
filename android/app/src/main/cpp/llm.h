@@ -26,7 +26,15 @@ class Llm {
   // per token; the other stages get it, and the A510s, so that they don't hold up these threads (affinity.h).
   static constexpr int kCores[] = {4, 5, 6, 7}, kThreads = 4;
 
-  explicit Llm(const Files& files) : text_(files("text_emb.bin")) {
+  struct Config {
+    int threads = kThreads, poll = 50;
+    bool cache = true;
+  };
+
+  explicit Llm(const Files& files) : Llm(files, Config{}) {}
+  Llm(const Files& files, Config config) : config_(config), text_(files("text_emb.bin")) {
+    if (config.threads < 2 || config.threads > kThreads || config.poll < 0 || config.poll > 100)
+      throw std::invalid_argument("invalid CPU configuration");
     llama_log_set([](ggml_log_level l, const char* s, void*) {
       if (l >= GGML_LOG_LEVEL_WARN && l != GGML_LOG_LEVEL_CONT) fputs(s, stderr);
     }, nullptr);
@@ -41,13 +49,14 @@ class Llm {
     auto cp = llama_context_default_params();
     cp.n_ctx = kContext;
     cp.n_batch = cp.n_ubatch = 512;
-    cp.n_threads = cp.n_threads_batch = kThreads;
+    cp.n_threads = cp.n_threads_batch = config.threads;
     cp.no_perf = true;
     ctx_.reset(llama_init_from_model(model_.get(), cp));
     if (!ctx_) throw std::runtime_error("cannot create the LLM context");
-    auto tp = ggml_threadpool_params_default(kThreads);
+    auto tp = ggml_threadpool_params_default(config.threads);
+    tp.poll = config.poll;
     tp.strict_cpu = true;
-    for (int i = 0; i < kThreads; ++i) tp.cpumask[kCores[i]] = true;
+    for (int i = 0; i < config.threads; ++i) tp.cpumask[kCores[i]] = true;
     {
       KeepAffinity keep;  // this thread counts as one of the pool and gets the last core
       pool_.reset(ggml_threadpool_new(&tp));
@@ -62,18 +71,18 @@ class Llm {
     float top_p = 0.8f;
     int top_k = 25;
     uint32_t seed = 0;
+    int prefix = 0;  // number of text tokens before the sentence
     int min_tokens = 0, max_tokens = 1500;
   };
 
   // To be called by the thread that is going to call generate(): it is the pool's last thread.
   // On any other core of the pool it would fight with the thread that spins there.
-  void enter() { pin(kCores[kThreads - 1]); }
+  void enter() { pin(kCores[config_.threads - 1]); }
 
   // Calls sink for every speech token until the end of speech or until sink returns false.
   // Returns whether the model itself ended the speech.
   bool generate(const std::vector<int>& text, const std::vector<int>& prompt_speech, const Params& p,
                 const std::function<bool(int)>& sink) {
-    llama_memory_clear(llama_get_memory(ctx_.get()), false);
     // [sos] text [task] prompt speech
     std::vector<float> x;
     std::vector<int> ids;  // >= 0: speech table, < 0: text -1 - id
@@ -81,11 +90,22 @@ class Llm {
     for (int t : text) ids.push_back(-1 - t);
     ids.push_back(kTask);
     ids.insert(ids.end(), prompt_speech.begin(), prompt_speech.end());
-    int pos = 0;
     const int n = static_cast<int>(ids.size());
     if (n + 8 > kContext) throw std::runtime_error("the text is too long");
+
+    // Only [sos], the instruction and the transcript precede the variable
+    // sentence. The recording's speech tokens depend on that sentence.
+    const int prefix = config_.cache ? 1 + std::clamp(p.prefix, 0, int(text.size())) : 0;
+    int pos = 0;
+    while (pos < prefix && pos < int(prefix_.size()) && ids[pos] == prefix_[pos]) ++pos;
+    auto memory = llama_get_memory(ctx_.get());
+    prefix_.clear();  // a failed prefill must not advertise a reusable prefix
+    if (!pos || !llama_memory_seq_rm(memory, 0, pos, -1)) {
+      llama_memory_clear(memory, false);
+      pos = 0;
+    }
     x.resize(dim_);
-    for (int i = 0; i < n;) {
+    for (int i = pos; i < n;) {
       llama_batch_ext_clear(batch_.get());
       for (int k = 0; k < 512 && i < n; ++k, ++i) {
         int32_t at;
@@ -99,6 +119,7 @@ class Llm {
       }
       process();
     }
+    prefix_.assign(ids.begin(), ids.begin() + prefix);
     std::mt19937 rng(p.seed);
     std::vector<int> out;
     const int limit = std::min(p.max_tokens, kContext - n - 1);
@@ -169,6 +190,8 @@ class Llm {
     template <class T>
     void operator()(T* t) const { F(t); }
   };
+  Config config_;
+  std::vector<int> prefix_;
   Mapped text_;
   std::unique_ptr<llama_model, Free<llama_model_free>> model_;
   std::unique_ptr<ggml_threadpool, Free<ggml_threadpool_free>> pool_;

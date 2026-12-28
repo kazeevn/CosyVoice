@@ -13,6 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.kazeevn.cosyvoice"
+        if (project.hasProperty("cosyvoice.bench")) applicationIdSuffix = ".bench"
         // built for a Pixel 8a running Android 17
         minSdk = 37
         targetSdk = 37
@@ -59,7 +60,7 @@ android {
     buildTypes {
         release {
             // the test runner needs classes that R8 removes: device_test.sh builds without it
-            val shrink = !hasProperty("cosyvoice.tests")
+            val shrink = !project.hasProperty("cosyvoice.tests") && !project.hasProperty("cosyvoice.bench")
             isMinifyEnabled = shrink
             isShrinkResources = shrink
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

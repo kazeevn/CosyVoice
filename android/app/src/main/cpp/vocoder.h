@@ -11,11 +11,14 @@ namespace cv {
 class Vocoder {
  public:
   // kLeft: frames of context that reproduce the whole utterance (convert/check_windows.py)
-  static constexpr int kMel = 80, kWindow = 96, kLeft = 28, kF0Ahead = 3, kAhead = 4;
+  static constexpr int kMel = 80, kLeft = 28, kF0Ahead = 3, kAhead = 4;
   static constexpr int kHop = 480, kFft = 16, kStep = 4, kBins = 9, kPerFrame = kHop / kStep;
 
   Vocoder(Env& env, const Files& files, Device device, const std::string& cache = "")
-      : lin_(files("hift.bin")), f0_(env, files("f0.tflite"), Device::kCpu, 2), net_(env, files("hift.tflite"), device, 4, cache) {
+      : lin_(files("hift.bin")), f0_(env, files("f0.tflite"), Device::kCpu, 2), net_(env, files("hift.tflite"), device, 4, cache),
+        window_(static_cast<int>(net_.in.at(0).bytes / (sizeof(float) * kMel))) {
+    if (window_ <= kLeft + kAhead || net_.in.at(0).bytes != f0_.in.at(0).bytes)
+      throw std::runtime_error("incompatible vocoder windows");
     for (int i = 0; i < kFft; ++i) win_[i] = 0.5f - 0.5f * std::cos(2 * float(M_PI) * i / kFft);
     for (int k = 0; k < kBins; ++k)
       for (int i = 0; i < kFft; ++i) {
@@ -39,14 +42,14 @@ class Vocoder {
     mel_.insert(mel_.end(), mel.begin(), mel.end());
     const int total = static_cast<int>(mel_.size()) / kMel;
     while (done_ < total) {
-      const int from = std::max(0, done_ - kLeft), have = std::min(total - from, kWindow);
+      const int from = std::max(0, done_ - kLeft), have = std::min(total - from, window_);
       const bool end = last && from + have == total;
       const int upto = end ? total : from + have - kAhead;
       // don't spend a window on a few frames unless they are the last
-      if (!end && have < kWindow && upto - done_ < kMinimum) return;
-      std::vector<float> m(kMel * kWindow, 0.f);
+      if (!end && have < window_ && upto - done_ < kMinimum) return;
+      std::vector<float> m(kMel * window_, 0.f);
       for (int f = 0; f < have; ++f)
-        for (int c = 0; c < kMel; ++c) m[c * kWindow + f] = mel_[static_cast<size_t>(from + f) * kMel + c];
+        for (int c = 0; c < kMel; ++c) m[c * window_ + f] = mel_[static_cast<size_t>(from + f) * kMel + c];
       f0_.write(0, m);
       f0_.run();
       excite(f0_.read(0), from, end ? total : from + have - kF0Ahead);
@@ -83,7 +86,7 @@ class Vocoder {
   }
 
   std::vector<float> stft(int from, bool end) const {
-    constexpr int n = kPerFrame * kWindow + 1;
+    const int n = kPerFrame * window_ + 1;
     std::vector<float> s(2 * kBins * n);
     const int size = static_cast<int>(source_.size());
     for (int j = 0; j < n; ++j) {
@@ -109,7 +112,7 @@ class Vocoder {
 
   // Overlap-adds the spectra of frames [done_, upto).
   bool synthesize(const std::vector<float>& y, int from, int upto, bool end, const std::function<bool(const float*, int)>& sink) {
-    constexpr int n = kPerFrame * kWindow + 1;
+    const int n = kPerFrame * window_ + 1;
     const int a = (done_ - from) * kPerFrame, b = (upto - from) * kPerFrame + (end ? 1 : 0);
     std::vector<float> pcm;
     pcm.reserve(static_cast<size_t>(b - a) * kStep);
@@ -144,6 +147,7 @@ class Vocoder {
 
   Mapped lin_;
   Graph f0_, net_;
+  const int window_;
   float win_[kFft], cos_[kBins][kFft], sin_[kBins][kFft];
   std::vector<float> mel_, source_, tail_, norm_;
   double phase_[kBins];

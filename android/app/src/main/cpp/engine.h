@@ -37,8 +37,8 @@ class Engine {
   static inline int kPromptMax = 75;     // tokens of the voice in a window
 
   // cache: a directory for the compiled GPU programs, or ""
-  Engine(const std::string& lib_dir, const Files& files, const std::string& cache)
-      : env_(lib_dir), llm_(files), flow_(env_, files), vocoder_(env_, files, Device::kGpu, cache) {
+  Engine(const std::string& lib_dir, const Files& files, const std::string& cache, Llm::Config config = {})
+      : env_(lib_dir), llm_(files, config), flow_(env_, files), vocoder_(env_, files, Device::kGpu, cache) {
     off_.reset();
   }
 
@@ -207,6 +207,7 @@ class Engine {
       if (p.prompt_llm) text.insert(text.end(), voice.text.begin(), voice.text.end());
       text.insert(text.end(), segments[i].begin(), segments[i].end());
       Llm::Params lp;
+      lp.prefix = static_cast<int>(text.size() - segments[i].size());
       lp.seed = p.seed + static_cast<uint32_t>(i);
       lp.min_tokens = 2 * static_cast<int>(segments[i].size());
       lp.max_tokens = 20 * static_cast<int>(segments[i].size());

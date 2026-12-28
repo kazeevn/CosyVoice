@@ -14,6 +14,13 @@ import java.util.concurrent.Future
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** Only changed by instrumentation, before the service starts. */
+internal object Tuning {
+    var threads = 4
+    var poll = 50
+    var prefix = true
+}
+
 /** What to say and how. [style]: an instruction such as "Говори шёпотом", or blank. */
 data class Request(
     val text: String,
@@ -96,6 +103,7 @@ object Speech {
                 IntArray(names.size) { files[it].parcelFileDescriptor.fd },
                 LongArray(names.size) { files[it].startOffset },
                 LongArray(names.size) { files[it].length },
+                Tuning.threads, Tuning.poll, Tuning.prefix,
             )
         } finally {
             files.forEach { it.close() }

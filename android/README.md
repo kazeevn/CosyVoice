@@ -31,6 +31,10 @@ What it took, in case you port something similar:
 * **Heat is the limit**, not peak speed. The A715 cores need 30 % less energy per token than the X3 with an A715,
   and the other stages' threads are kept off them (`affinity.h`). A TPU window costs the same however full it is,
   so after the first one the engine waits as long as playback allows (`engine.h`).
+* **Repeated prompts** reuse the LLM's cached keys and values for the common instruction and transcript.
+  The current sentence comes before the recording's speech tokens, so those tokens have to be processed again.
+* **HiFT** uses 160-frame windows. After 28 frames of left context and 4 of lookahead, a full interior window
+  yields 128 new frames. The previous 96-frame models still work and yield 64.
 * The models are mapped straight from the APK, there is no second copy.
 
 ## Measurements
@@ -78,6 +82,46 @@ signed with the debug key.
 | `convert/make_voice.py` | a built-in voice from a recording |
 
 Versions: LiteRT 2.5.0, llama.cpp 1.2.0, ONNX Runtime 1.32.0 (cloning only), Kotlin 2.5.0, AGP 9.5.3, Gradle 9.9.4.
+
+### Sustained provider benchmark
+
+Pixel 8a, Balanced, two provider requests in flight, eight Russian sentences repeated for 15 minutes.
+Both runs used the same local voice override with a 26-token transcript and 137 speech tokens.
+The last five minutes averaged a 712 MHz A715 cap in both runs.
+
+| Last five minutes | Original | Prefix reuse and 160-frame HiFT |
+|---|---:|---:|
+| Audio produced | 224.8 s | 234.6 s |
+| RTF | 1.335 | 1.279 |
+| Mean time to first speech token | 2.20 s | 1.89 s |
+| Estimated monitored energy per audio second | 2.16 J | 2.11 J |
+
+These are single runs. The optimized run started warmer (41.9 vs 39.9 °C virtual skin temperature),
+so startup times are not directly comparable. The first eight outputs matched the reference
+in length and differed by one PCM count at two samples in total. Four A715 threads and polling level
+50 remain the defaults. Short trials with fewer cores or paired LLM decoding were slower.
+
+Build a separate, unshrunk app with the `.bench` suffix. This leaves the main installation and its settings intact.
+Use the same voice pack, charging state, screen state and initial temperature across runs.
+
+```bash
+./gradlew -Pcosyvoice.bench :app:assembleRelease :app:assembleReleaseAndroidTest
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+python3 benchmark.py work/sustained.log
+```
+
+The test cycles through eight Russian sentences with two requests in flight at Balanced quality. It measures
+15 minutes after warm-up, then reports the last five minutes separately. It saves the first pass as 24 kHz
+mono PCM16 in the benchmark app's external `files/test` directory. The host log includes thermal status,
+A715 clocks and per-request timings. Energy is estimated from the Pixel thermal service's periodic CPU,
+GPU and TPU rail samples and excludes other components.
+
+Use `--no-prefix` to disable prefix reuse, `--threads 2`, `3` or `4` and `--poll 0`, `1`, `5` or `50` for CPU
+comparisons, and `--seconds 60` for a smoke test. Use `--report` to reread an existing log.
+To update an existing model directory, rerun `convert/export_hift.py HF_DIR OUT_DIR` in the conversion
+environment and replace `hift.bin`, `hift.tflite` and `f0.tflite` together before rebuilding. Pass `96` as
+the last argument to export the old window size.
 
 ## Limitations
 

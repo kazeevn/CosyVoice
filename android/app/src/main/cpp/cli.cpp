@@ -122,7 +122,7 @@ int main(int argc, char** argv) try {
     t.insert(t.end(), n.begin(), n.end());
     double a = cv::now_ms();
     auto m = f.run(t, 0, v.mel, v.spk, atoi(argv[6]), [] { return false; });
-    printf("\nDONE flow %.0f ms: write %.0f, a %.0f, hand over %.0f, b %.0f, read %.0f\n", cv::now_ms() - a, f.spent[0], f.spent[1], f.spent[2], f.spent[3], f.spent[4]);
+    printf("\nDONE flow %.0f ms: write %.0f, DiT %.0f, read %.0f\n", cv::now_ms() - a, f.spent[0], f.spent[1], f.spent[2]);
     std::ofstream(argv[5], std::ios::binary).write(reinterpret_cast<char*>(m.data()), m.size() * 4);
   } else if (cmd == "vocode") {
     cv::Env env(argv[1]);

@@ -35,13 +35,15 @@ What it took, in case you port something similar:
   Attention scores reach 2.7·10⁶, beyond fp16, so the mean of the keys is moved into a bias and softmax runs on
   scaled scores. Heads go in groups of 4 and grouped convolutions are split, or it is slow or doesn't compile.
   The result is within 1 % of the original in fp32.
-* **One buffer between the two TPU graphs**: copying it on the CPU took a third of the time, device memory is uncached.
+* **One TPU graph** (`dit_full.tflite`) runs all 22 blocks in a single dispatch per guidance pass. In eight
+  paired tests with 154 speech tokens, median flow time fell from 1,394 ms with two graphs to 1,347 ms
+  with one. Both produced identical mel values. These timings cover flow matching alone.
 * **Heat is the limit**, not peak speed. The A715 cores need 30 % less energy per token than the X3 with an A715,
   and the other stages' threads are kept off them (`affinity.h`). A TPU window costs the same however full it is,
   so after the first one the engine waits as long as playback allows (`engine.h`).
 * **HiFT** uses 160-frame windows. After 28 frames of left context and 4 of lookahead, a full interior window
   yields 128 new frames. The previous 96-frame models still work and yield 64.
-* The models are mapped straight from the APK, there is no second copy.
+* The app maps uncompressed assets from the APK. The TPU runtime also allocates shared RAM for the compiled model.
 
 ## Measurements
 
@@ -57,14 +59,14 @@ Pixel 8a, cool, voice "Анастасия", a 14 s sentence. RTF is synthesis ti
 
 * Through `SynthesisProvider`, which makes whole sentences: 0.57 with two requests under way, 0.81 with one;
   once the phone is warm, 0.66 and 1.00 (`DeviceTest.overlap`). In a separate 15-minute comparison with two
-  requests at Balanced quality and fixed 512-frame windows, TPU Sustained Performance mode gave 0.859 RTF
+  requests at Balanced quality and the earlier two 512-frame graphs, TPU Sustained Performance mode gave 0.859 RTF
   overall and 0.903 in the final five minutes. High Performance mode gave 0.876 and 0.959 respectively.
   These are single runs per mode. Thermal conditions can change the results between runs.
 * First sound of a short phrase after 2–3 s. Loading takes 2–5 s, ~10–20 s once after installation while OpenCL
   programs are cached.
 * Word error rate of Russian test sentences, transcribed by GigaAM: 0–3 % (2.67 % on the 8-sentence prose benchmark;
   0.825 mean CAM++ speaker similarity).
-* Memory: ~0.7 GB (359 MB native heap). APK: 1.3 GiB (1.4 GB).
+* The earlier two-graph build used 359 MB of native heap and about 400 MiB of TPU buffers. APK: 1.3 GiB (1.4 GB).
 
 ## Building
 
@@ -77,8 +79,19 @@ PYTHON=work/.venv/bin/python convert/all.sh   # downloads the weights, makes app
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-The TPU compiler alone takes over 3 GB of RAM: have at least 6 GB free. The steps of `convert/all.sh` were each run by
-themselves for the released app; the script as a whole hasn't been run from start to finish yet.
+Compiling the full DiT graph peaked at 9.2 GiB of host RAM. Allow extra headroom and use a disk-backed
+output directory. `convert/aot.py` runs LiteRT's compiler plugin directly to avoid holding an extra copy of
+the model in Python. The conversion steps have been tested individually.
+
+To upgrade an existing asset directory, only the flow model needs rebuilding. Run these commands in the
+conversion environment from `android/` before rebuilding the APK.
+
+```bash
+python convert/export_flow.py work/hf work/models
+python convert/aot.py work/models/tpu work/models/dit_full.tflite
+cp --remove-destination work/models/{flow.bin,tpu/dit_full.tflite} app/src/main/assets/cosyvoice/
+rm -f app/src/main/assets/cosyvoice/dit_{a,b}.tflite
+```
 
 Without a keystore (`cosyvoice.keystore*` Gradle properties or `COSYVOICE_KEYSTORE*` variables) the release is
 signed with the debug key.

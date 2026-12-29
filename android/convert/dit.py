@@ -3,7 +3,6 @@
 Differences from cosyvoice/flow/DiT, none of which change the result:
 * the adaLN modulation depends only on the diffusion time, and the app uses a fixed
   schedule, so its 138M parameters become a small table (`modulation_table`);
-* the graph is split into front (projection + causal convs), blocks and head;
 * padding is masked with an additive attention bias.
 """
 import math
@@ -166,19 +165,17 @@ class Head(nn.Module):
 
 
 class Estimator(nn.Module):
-    """Blocks [first, last) for t frames, with the front before block 0 and the head after the last."""
+    """One fixed-length graph from the input projection through the final mel projection."""
 
-    def __init__(self, sd, first, last, t):
+    def __init__(self, sd, t):
         super().__init__()
-        self.front = Front().load(sd) if first == 0 else None
-        self.blocks = Blocks([Block().load(sd, i) for i in range(first, last)], t)
-        self.head = Head().load(sd) if last == DEPTH else None
+        self.front = Front().load(sd)
+        self.blocks = Blocks([Block().load(sd, i) for i in range(DEPTH)], t)
+        self.head = Head().load(sd)
 
-    def forward(self, x, mod, bias, head_mod=None):
-        if self.front is not None:
-            x = self.front(x)
-        x = self.blocks(x, mod, bias)
-        return x if self.head is None else self.head(x, head_mod)
+    def forward(self, x, mod, bias, head_mod):
+        x = self.blocks(self.front(x), mod, bias)
+        return self.head(x, head_mod)
 
 
 def modulation_table(sd, ts):

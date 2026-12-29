@@ -16,13 +16,16 @@ struct Voice {
 
 class Flow {
  public:
-  static constexpr int kMel = 80, kDim = 1024, kBlocks = 22, kSplit = 11, kLookahead = 3, kCodes = 6561;
+  static constexpr int kMel = 80, kDim = 1024, kBlocks = 22, kLookahead = 3, kCodes = 6561;
+  static constexpr int kBlockMod = kBlocks * 6 * kDim, kHeadMod = 2 * kDim;
   static constexpr float kMasked = -5e4f, kGuidance = 0.7f;
 
-  Flow(Env& env, const Files& files) : table_(files("flow.bin")), a_(env, files("dit_a.tflite"), Device::kTpu), b_(env, files("dit_b.tflite"), Device::kTpu) {
-    b_.connect(0, a_, 0);
+  Flow(Env& env, const Files& files) : table_(files("flow.bin")), dit_(env, files("dit_full.tflite"), Device::kTpu) {
     const int32_t* h = table_.at<int32_t>(0);
     frames_ = h[0];
+    if (dit_.in.size() != 4 || dit_.in[1].bytes != kBlockMod * sizeof(float) || dit_.in[3].bytes != kHeadMod * sizeof(float) ||
+        dit_.out.size() != 1 || dit_.out[0].bytes != frames_ * kMel * sizeof(float))
+      throw std::runtime_error("flow.bin and dit_full.tflite do not match");
     const float* p = table_.at<float>(4 * (2 + h[1]));
     auto take = [&p](size_t n) { auto q = p; p += n; return q; };
     emb_ = take(kCodes * kMel);
@@ -40,14 +43,14 @@ class Flow {
       int n = h[2 + i];
       Schedule s;
       s.t = take(n + 1);
-      s.blocks = take(static_cast<size_t>(n) * kBlocks * 6 * kDim);
-      s.head = take(static_cast<size_t>(n) * 2 * kDim);
+      s.blocks = take(static_cast<size_t>(n) * kBlockMod);
+      s.head = take(static_cast<size_t>(n) * kHeadMod);
       schedules_[n] = s;
     }
   }
 
   int frames() const { return frames_; }
-  double spent[5] = {};  // ms: write, first half, hand over, second half, read
+  double spent[3] = {};  // ms: write, DiT, read
   int nearest_steps(int n) const {
     auto i = schedules_.lower_bound(n);
     return i == schedules_.end() ? schedules_.rbegin()->first : i->first;
@@ -79,28 +82,22 @@ class Flow {
     }
     std::vector<float> mask(frames_, 0.f);
     std::fill(mask.begin() + n, mask.end(), kMasked);
-    a_.write(2, mask);
-    b_.write(2, mask);
+    dit_.write(2, mask);
     std::vector<float> v[2];
     for (int i = 0; i < steps; ++i) {
-      const float* m = s.blocks + static_cast<size_t>(i) * kBlocks * 6 * kDim;
-      a_.write(1, m, kSplit * 6 * kDim * 4);
-      b_.write(1, m + kSplit * 6 * kDim, (kBlocks - kSplit) * 6 * kDim * 4);
-      b_.write(3, s.head + static_cast<size_t>(i) * 2 * kDim, 2 * kDim * 4);
+      dit_.write(1, s.blocks + i * kBlockMod, kBlockMod * sizeof(float));
+      dit_.write(3, s.head + i * kHeadMod, kHeadMod * sizeof(float));
       for (int pass = 0; pass < 2; ++pass) {
         if (cancelled()) return {};
         auto& in = pass ? none : cond;
         for (int f = 0; f < n; ++f) memcpy(&in[static_cast<size_t>(f) * w], &x[f * kMel], kMel * 4);
         double t0 = now_ms();
-        a_.write(0, in);
+        dit_.write(0, in);
         double t1 = now_ms();
-        a_.run();
+        dit_.run();
         double t2 = now_ms();
-        double t3 = now_ms();
-        b_.run();
-        double t4 = now_ms();
-        v[pass] = b_.read(0);
-        spent[0] += t1 - t0, spent[1] += t2 - t1, spent[2] += t3 - t2, spent[3] += t4 - t3, spent[4] += now_ms() - t4;
+        v[pass] = dit_.read(0);
+        spent[0] += t1 - t0, spent[1] += t2 - t1, spent[2] += now_ms() - t2;
       }
       float dt = s.t[i + 1] - s.t[i];
       for (size_t j = 0; j < x.size(); ++j) x[j] += dt * ((1 + kGuidance) * v[0][j] - kGuidance * v[1][j]);
@@ -141,7 +138,7 @@ class Flow {
   }
 
   Mapped table_;
-  Graph a_, b_;
+  Graph dit_;
   int frames_;
   std::vector<float> c1w_, c2w_;
   const float *emb_, *c1b_, *c2b_, *spkw_, *spkb_, *noise_;

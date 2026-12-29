@@ -152,13 +152,6 @@ class Graph {
     read(i, v.data(), v.size() * 4);
     return v;
   }
-  // Input i becomes output o of another graph: no copy (reading device memory on the CPU is slow, about 40 MB/s).
-  void connect(size_t i, Graph& from, size_t o) {
-    if (in.at(i).bytes != from.out.at(o).bytes) throw std::runtime_error("connect: sizes differ");
-    LiteRtDestroyTensorBuffer(in[i].buffer);
-    in[i].buffer = in_raw_[i] = from.out[o].buffer;
-    CV_CHECK(LiteRtDuplicateTensorBuffer(in[i].buffer));
-  }
   void run() {
     std::unique_lock<std::mutex> lock;
     if (device_ == Device::kGpu) lock = std::unique_lock<std::mutex>(env_->gpu_mutex);

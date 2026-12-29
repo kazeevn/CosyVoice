@@ -9,8 +9,10 @@ mkdir -p $OUT $A
 ./setup.sh
 $PY convert/export_llm.py $HF/llm.rl.pt $OUT
 $PY convert/export_flow.py $HF $OUT
-for g in dit_a dit_b; do $PY convert/aot.py $OUT/tpu $OUT/$g.tflite; done  # needs several GB of free RAM
+$PY convert/aot.py "$OUT/tpu" "$OUT/dit_full.tflite"
 $PY convert/export_hift.py $HF $OUT
 $PY convert/export_tokenizer.py $HF $OUT app/src/test/resources
 $PY convert/export_clone.py $HF $OUT
-cp --remove-destination $OUT/{llm_prefill_gpu.tflite,llm_decode_cpu.tflite,speech_emb.bin,text_emb.bin,flow.bin,f0.tflite,hift.tflite,hift.bin,tokenizer.bin,speech_tokenizer.onnx,campplus.onnx} $OUT/tpu/dit_{a,b}.tflite $A/
+cp --remove-destination $OUT/{llm_prefill_gpu.tflite,llm_decode_cpu.tflite,speech_emb.bin,text_emb.bin,flow.bin,f0.tflite,hift.tflite,hift.bin,tokenizer.bin,speech_tokenizer.onnx,campplus.onnx} "$OUT/tpu/dit_full.tflite" "$A/"
+# Avoid packaging the obsolete split graphs when updating an existing checkout.
+rm -f "$A"/dit_{a,b}.tflite

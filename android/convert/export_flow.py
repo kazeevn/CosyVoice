@@ -1,7 +1,6 @@
-"""CosyVoice3's flow matching decoder -> LiteRT graphs and tables.
+"""CosyVoice3's flow matching decoder -> LiteRT graph and tables.
 
-dit_a, dit_b.tflite   TPU (compile with aot.py): [1, T, 320] (x, cond, mu, spk) -> blocks 0-10 -> [1, T, 1024];
-                      blocks 11-21 -> [1, T, 80]
+dit_full.tflite       TPU (compile with aot.py): [1, T, 320] (x, cond, mu, spk) -> 22 blocks -> [1, T, 80]
 flow.bin              token embedding, pre-lookahead convolutions, speaker projection, modulation of every
                       time of the diffusion schedules, initial noise (see main)
 Usage: export_flow.py HF_DIR OUT_DIR
@@ -16,7 +15,6 @@ import torch
 import dit
 
 T = 512
-SPLIT = 11
 STEPS = (4, 6, 10)
 
 
@@ -51,10 +49,10 @@ def main():
             put(blocks)
             put(head)
     x, bias = torch.randn(1, T, 4 * dit.MEL), torch.zeros(1, 1, 1, T)
-    h, mod = torch.randn(1, T, dit.DIM), torch.randn(SPLIT, 6, dit.DIM)
-    litert_torch.convert(dit.Estimator(sd, 0, SPLIT, T).eval(), (x, mod, bias)).export(f'{out}/dit_a.tflite')
-    litert_torch.convert(dit.Estimator(sd, SPLIT, dit.DEPTH, T).eval(),
-                         (h, mod, bias, torch.randn(1, 2, dit.DIM))).export(f'{out}/dit_b.tflite')
+    mod = torch.randn(dit.DEPTH, 6, dit.DIM)
+    head_mod = torch.randn(1, 2, dit.DIM)
+    estimator = dit.Estimator(sd, T).eval()
+    litert_torch.convert(estimator, (x, mod, bias, head_mod)).export(f'{out}/dit_full.tflite')
 
 
 if __name__ == '__main__':

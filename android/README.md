@@ -18,7 +18,7 @@ Three stages run at the same time, each on the processor that suits it, all on L
 | Stage | Where | Notes |
 |---|---|---|
 | Language model (Qwen2, 0.5B): text → 25 speech tokens/s | GPU prefill (OpenCL fp16) + CPU decode (4 × Cortex-A715, XNNPACK), LiteRT | 4-bit block-32 weights (8-bit `lm_head`); the vocabulary is only the 6761 speech tokens |
-| Flow matching (DiT, 22 blocks): tokens → mel spectrogram | TPU, LiteRT, compiled ahead of time | fp16; windows of 512 frames: 3 s of the voice, 1 s of the preceding speech, the rest new |
+| Flow matching (DiT, 22 blocks): tokens → mel spectrogram | TPU, LiteRT, compiled ahead of time, Sustained Performance mode | Fixed 512-frame fp16 windows include 3 s of the voice and up to 1 s of preceding speech |
 | Vocoder (HiFT): mel → 24 kHz audio | GPU, LiteRT | fp32: 1/α of its Snake activations overflows fp16 |
 
 What it took, in case you port something similar:
@@ -56,8 +56,10 @@ Pixel 8a, cool, voice "Анастасия", a 14 s sentence. RTF is synthesis ti
 ¹ Cosine of the CAM++ speaker embeddings, mean of two voices. ² The phone was already warm.
 
 * Through `SynthesisProvider`, which makes whole sentences: 0.57 with two requests under way, 0.81 with one;
-  once the phone is warm, 0.66 and 1.00 (`DeviceTest.overlap`). Over a full 15-minute two-request sustained run
-  at Balanced quality: 0.93 RTF overall (`1.14` in the thermally saturated last 5 minutes).
+  once the phone is warm, 0.66 and 1.00 (`DeviceTest.overlap`). In a separate 15-minute comparison with two
+  requests at Balanced quality and fixed 512-frame windows, TPU Sustained Performance mode gave 0.859 RTF
+  overall and 0.903 in the final five minutes. High Performance mode gave 0.876 and 0.959 respectively.
+  These are single runs per mode. Thermal conditions can change the results between runs.
 * First sound of a short phrase after 2–3 s. Loading takes 2–5 s, ~10–20 s once after installation while OpenCL
   programs are cached.
 * Word error rate of Russian test sentences, transcribed by GigaAM: 0–3 % (2.67 % on the 8-sentence prose benchmark;
@@ -94,7 +96,8 @@ Versions: LiteRT 2.5.0, ONNX Runtime 1.32.0 (cloning only), Kotlin 2.5.0, AGP 9.
 
 Pixel 8a, Balanced (6 steps), two `SynthesisProvider` requests in flight, eight Russian prose sentences repeated
 for 15 minutes (`900 s`), reporting the last 5 minutes (`tailSeconds=300`). All four runs used the same voice pack
-and started from a matched cool state (`VIRTUAL-SKIN` 38.0–39.9 °C, A715 ≥ 2130 MHz).
+and started from a matched cool state (`VIRTUAL-SKIN` 38.0–39.9 °C, A715 ≥ 2130 MHz). This earlier comparison
+used TPU High Performance mode for flow matching in all four runs.
 
 | Metric (15-min run; tail = last 5 min) | `llama.cpp` | `LiteRT CPU` | `LiteRT GPU` | **`LiteRT Hybrid`** |
 |---|---:|---:|---:|---:|

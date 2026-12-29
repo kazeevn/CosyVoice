@@ -21,6 +21,7 @@
 #include "litert/c/litert_options.h"
 #include "litert/c/litert_tensor_buffer.h"
 #include "litert/c/litert_tensor_buffer_requirements.h"
+#include "litert/c/options/litert_google_tensor_options_type.h"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "CosyVoice", __VA_ARGS__)
 
@@ -81,8 +82,8 @@ class Graph {
     if (device == Device::kCpu) {
       add(options, "xnnpack", "num_threads = " + std::to_string(threads));
     } else if (device == Device::kTpu) {
-      // kLiteRtGoogleTensorOptionsPerformanceModeHighPerformance: up to 2x faster, above all with the screen off
-      add(options, "google_tensor", "performance_mode = 3");
+      add(options, "google_tensor",
+          "performance_mode = " + std::to_string(kLiteRtGoogleTensorOptionsPerformanceModeSustainedPerformance));
     } else if (device == Device::kGpu) {
       add(options, "gpu_options", gpu_options +
                                       (cache.empty() ? "" : "\nserialization_dir = \"" + cache +

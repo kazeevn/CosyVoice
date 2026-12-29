@@ -13,16 +13,24 @@ doesn't run on others: the transformer is compiled for this chip's TPU.
 
 ## How it works
 
-Three stages run at the same time, each on the processor that suits it:
+Three stages run at the same time, each on the processor that suits it, all on LiteRT:
 
 | Stage | Where | Notes |
 |---|---|---|
-| Language model (Qwen2, 0.5B): text → 25 speech tokens/s | CPU, 4 × Cortex-A715, llama.cpp | 4-bit weights; the vocabulary is only the 6761 speech tokens |
+| Language model (Qwen2, 0.5B): text → 25 speech tokens/s | GPU prefill (OpenCL fp16) + CPU decode (4 × Cortex-A715, XNNPACK), LiteRT | 4-bit block-32 weights (8-bit `lm_head`); the vocabulary is only the 6761 speech tokens |
 | Flow matching (DiT, 22 blocks): tokens → mel spectrogram | TPU, LiteRT, compiled ahead of time | fp16; windows of 512 frames: 3 s of the voice, 1 s of the preceding speech, the rest new |
 | Vocoder (HiFT): mel → 24 kHz audio | GPU, LiteRT | fp32: 1/α of its Snake activations overflows fp16 |
 
 What it took, in case you port something similar:
 
+* **Hybrid LiteRT LLM** (`convert/export_llm.py`, `llm.h`): prefill runs on the Mali-G715 GPU in a stateless
+  graph (`prefill_192`, `prefill_256`) using pure 4D grouped attention (avoiding 5D reshapes unsupported by the
+  GPU delegate) and fused `odml.rms_norm` FP32 composites (Qwen2 residual activations exceed 1000 in deeper
+  layers, so unfused `x²` overflows fp16). It omits layer-23 attention/MLP and `lm_head`, and reads back only
+  the active K/V slices (~4.7 MB for `T=192`) into the CPU KV buffers; GPU calls are serialized with HiFT via
+  a shared mutex (`graph.h`). Decode runs on a separate single-signature pure-CPU XNNPACK graph
+  (`apply_gpu_composites=False`, 4 × Cortex-A715), cutting native heap memory nearly in half vs a 3-signature
+  CPU LiteRT graph (`359 MB` vs `698 MB`, and below `llama.cpp`'s `398 MB`).
 * **DiT on the TPU** (`convert/dit.py`): the time-dependent modulation became a table (330M → 185M parameters).
   Attention scores reach 2.7·10⁶, beyond fp16, so the mean of the keys is moved into a bias and softmax runs on
   scaled scores. Heads go in groups of 4 and grouped convolutions are split, or it is slow or doesn't compile.
@@ -31,8 +39,6 @@ What it took, in case you port something similar:
 * **Heat is the limit**, not peak speed. The A715 cores need 30 % less energy per token than the X3 with an A715,
   and the other stages' threads are kept off them (`affinity.h`). A TPU window costs the same however full it is,
   so after the first one the engine waits as long as playback allows (`engine.h`).
-* **Repeated prompts** reuse the LLM's cached keys and values for the common instruction and transcript.
-  The current sentence comes before the recording's speech tokens, so those tokens have to be processed again.
 * **HiFT** uses 160-frame windows. After 28 frames of left context and 4 of lookahead, a full interior window
   yields 128 new frames. The previous 96-frame models still work and yield 64.
 * The models are mapped straight from the APK, there is no second copy.
@@ -49,13 +55,14 @@ Pixel 8a, cool, voice "Анастасия", a 14 s sentence. RTF is synthesis ti
 
 ¹ Cosine of the CAM++ speaker embeddings, mean of two voices. ² The phone was already warm.
 
-* Through `SynthesisProvider`, which makes whole sentences: 0.68 with two requests under way, 1.00 with one; once the
-  phone is warm, 1.02 and 1.31 (`DeviceTest.overlap`).
-* First sound of a short phrase after 2–3 s. Loading takes 2–5 s, 20 s once after installation.
-* After some minutes of uninterrupted synthesis the phone throttles its CPU to less than half the speed; then
-  synthesis falls to about real time or somewhat below, and there can be pauses.
-* Word error rate of Russian test sentences, transcribed by GigaAM: 0–3 %.
-* Memory: 0.7 GB. APK: 1.2 GB.
+* Through `SynthesisProvider`, which makes whole sentences: 0.57 with two requests under way, 0.81 with one;
+  once the phone is warm, 0.66 and 1.00 (`DeviceTest.overlap`). Over a full 15-minute two-request sustained run
+  at Balanced quality: 0.93 RTF overall (`1.14` in the thermally saturated last 5 minutes).
+* First sound of a short phrase after 2–3 s. Loading takes 2–5 s, ~10–20 s once after installation while OpenCL
+  programs are cached.
+* Word error rate of Russian test sentences, transcribed by GigaAM: 0–3 % (2.67 % on the 8-sentence prose benchmark;
+  0.825 mean CAM++ speaker similarity).
+* Memory: ~0.7 GB (359 MB native heap). APK: 1.3 GiB (1.4 GB).
 
 ## Building
 
@@ -81,25 +88,57 @@ signed with the debug key.
 | `./tools.sh` | builds `cv_cli`, which runs the engine or single stages from `adb shell` |
 | `convert/make_voice.py` | a built-in voice from a recording |
 
-Versions: LiteRT 2.5.0, llama.cpp 1.2.0, ONNX Runtime 1.32.0 (cloning only), Kotlin 2.5.0, AGP 9.5.3, Gradle 9.9.4.
+Versions: LiteRT 2.5.0, ONNX Runtime 1.32.0 (cloning only), Kotlin 2.5.0, AGP 9.5.3, Gradle 9.9.4.
 
-### Sustained provider benchmark
+### LLM backend thermal benchmark (llama.cpp vs LiteRT)
 
-Pixel 8a, Balanced, two provider requests in flight, eight Russian sentences repeated for 15 minutes.
-Both runs used the same local voice override with a 26-token transcript and 137 speech tokens.
-The last five minutes averaged a 712 MHz A715 cap in both runs.
+Pixel 8a, Balanced (6 steps), two `SynthesisProvider` requests in flight, eight Russian prose sentences repeated
+for 15 minutes (`900 s`), reporting the last 5 minutes (`tailSeconds=300`). All four runs used the same voice pack
+and started from a matched cool state (`VIRTUAL-SKIN` 38.0–39.9 °C, A715 ≥ 2130 MHz).
 
-| Last five minutes | Original | Prefix reuse and 160-frame HiFT |
-|---|---:|---:|
-| Audio produced | 224.8 s | 234.6 s |
-| RTF | 1.335 | 1.279 |
-| Mean time to first speech token | 2.20 s | 1.89 s |
-| Estimated monitored energy per audio second | 2.16 J | 2.11 J |
+| Metric (15-min run; tail = last 5 min) | `llama.cpp` | `LiteRT CPU` | `LiteRT GPU` | **`LiteRT Hybrid`** |
+|---|---:|---:|---:|---:|
+| Full 15-min RTF | 1.210 | 1.030 | 1.307 | **0.934** |
+| Completed requests (15 min) | 149 | 180 | 139 | **187** |
+| Tail audio produced (5 min) | 236.2 s | **277.2 s** | 221.2 s | 263.8 s |
+| Tail RTF | 1.270 | **1.082** | 1.356 | 1.137 |
+| Tail LLM prefill to first token | 1937 ms | 1559 ms | **389 ms** | 411 ms |
+| Tail LLM decode | 29.7 tok/s | 35.0 tok/s | 19.7 tok/s | **37.4 tok/s** |
+| Tail stage s / audio s (LLM / Flow / Voc) | 1.23 / 0.28 / 0.28 | 1.03 / 0.30 / 0.28 | 1.35 / 0.28 / 0.24 | **0.75** / 0.72 / 0.30 |
+| Tail A715 cap / GPU freq | 712 / 221 MHz | 712 / 241 MHz | 712 / 541 MHz | 712 / 288 MHz |
+| `VIRTUAL-SKIN` (start → tail / max) | 38.3 → 44.9 / 45.1 °C | 38.5 → 45.7 / 46.1 °C | 39.9 → 44.6 / 45.7 °C | 38.0 → 45.1 / 45.6 °C |
+| 5-rail power / J per audio s | 1.67 W / 2.12 J | 1.89 W / 2.04 J | 1.46 W / 1.97 J | **1.33 W / 1.52 J** |
+| `PARTIAL_SYSTEM_POWER` / J per audio s | 2.58 W / 3.27 J | 2.97 W / 3.22 J | 2.45 W / 3.32 J | **2.59 W / 2.94 J** |
+| Tail native heap | 398 MB | 698 MB | **153 MB** | 359 MB |
+| Quality (GigaAM WER / CAM++ SIM) | 2.67 % / 0.818 | 2.67 % / 0.761 | 2.67 % / 0.814 | **2.67 % / 0.825** |
 
-These are single runs. The optimized run started warmer (41.9 vs 39.9 °C virtual skin temperature),
-so startup times are not directly comparable. The first eight outputs matched the reference
-in length and differed by one PCM count at two samples in total. Four A715 threads and polling level
-50 remain the defaults. Short trials with fewer cores or paired LLM decoding were slower.
+Key takeaways:
+
+* **Total system energy matters more than the 5 monitored SoC rails**: `SOC binded power rails` covers only
+  CPU/GPU/TPU (`CPUCL0/1/2`, `G3D`, `TPU`). `pixel-thermal`'s `PARTIAL_SYSTEM_POWER` also captures memory/fabric
+  rails and showed that pure `LiteRT GPU` actually uses *more* total energy per audio second than `llama.cpp`
+  (`3.32` vs `3.27 J/audio s`) despite looking 7 % lower on the 5 rails, whereas **`LiteRT Hybrid` saves 10.0 %
+  total system energy per audio second vs `llama.cpp`** (`2.94` vs `3.27 J/audio s`, and −8.5 % vs `LiteRT CPU`).
+* **LLM is no longer the sustained bottleneck**: `LiteRT Hybrid` runs faster than real time for the first 9 full
+  minutes (`RTF 0.77 → 0.90 → 0.93`) and holds the LLM at `0.75 s / audio s` even at the 712 MHz A715 floor.
+  Under continuous 2-in-flight saturation past minute 9, feeding tokens 37 % faster triggers Tensor G3's TPU
+  thermal step-down (`S7M_VDD_TPU` `0.91 → 0.50 W`, `flow` `0.36 → 0.73 s / audio s`), which is why `LiteRT CPU`
+  edges out `LiteRT Hybrid` on raw tail RTF (`1.082` vs `1.137`) at the cost of hotter skin (`45.7` vs `45.1 °C`),
+  +9.3 % higher energy/audio s, and nearly 2× the native heap (`698` vs `359 MB`).
+* **Other evaluated LiteRT backends** (isolated `hello` microbenchmark, 169 prompt → 150 speech tokens):
+  * `LiteRT CPU YNNPACK 2.5.0`: `17.6–31.7 tok/s` (`69–91 mJ/eff`) on 4 × A715 — slower and less efficient than
+    XNNPACK (`79.8 tok/s`, `46.0 mJ/eff`).
+  * `LiteRT TPU (Tensor G3)`: 24-layer `q4b32` compiles 100 % onto TPU (`28.1 tok/s`, `1.05 W`, `40.6 mJ/eff`),
+    but uses ~2× GPU power, contends with Flow DiT on the TPU, and Tensor G3's 4-bit TPU compiler produced
+    numerically corrupted logits (`±2898`).
+  * Stateful GPU → CPU KV readback: reading back a 24 MB `OpenClBufferFp16` KV cache from a stateful GPU graph
+    took `225 ms` and scrambled tensor layout under `external_tensor_patterns`, motivating the stateless K/V-slice
+    prefill design (~10 ms readback for `T=192`).
+* **Storage trade-off**: keeping separate GPU prefill (`185 MB`) and CPU decode (`197 MB`) graphs adds ~168 MB to
+  the APK compared to `llm.gguf` (`214 MB`), while removing `llama.cpp` entirely and lowering runtime native heap
+  (`359 MB` vs `398 MB`).
+
+### Running the sustained provider benchmark
 
 Build a separate, unshrunk app with the `.bench` suffix. This leaves the main installation and its settings intact.
 Use the same voice pack, charging state, screen state and initial temperature across runs.
@@ -114,14 +153,12 @@ python3 benchmark.py work/sustained.log
 The test cycles through eight Russian sentences with two requests in flight at Balanced quality. It measures
 15 minutes after warm-up, then reports the last five minutes separately. It saves the first pass as 24 kHz
 mono PCM16 in the benchmark app's external `files/test` directory. The host log includes thermal status,
-A715 clocks and per-request timings. Energy is estimated from the Pixel thermal service's periodic CPU,
-GPU and TPU rail samples and excludes other components.
+A715 and GPU clocks, skin and battery temperatures, per-request timings, 5-rail power and `PARTIAL_SYSTEM_POWER`.
 
-Use `--no-prefix` to disable prefix reuse, `--threads 2`, `3` or `4` and `--poll 0`, `1`, `5` or `50` for CPU
-comparisons, and `--seconds 60` for a smoke test. Use `--report` to reread an existing log.
-To update an existing model directory, rerun `convert/export_hift.py HF_DIR OUT_DIR` in the conversion
-environment and replace `hift.bin`, `hift.tflite` and `f0.tflite` together before rebuilding. Pass `96` as
-the last argument to export the old window size.
+Use `--threads 2`, `3` or `4` for CPU comparisons, `--seconds 60` for a smoke test, and `--report` to reread an
+existing log. To update an existing model directory, rerun `convert/export_llm.py HF_DIR/llm.rl.pt OUT_DIR` or
+`convert/export_hift.py HF_DIR OUT_DIR` in the conversion environment and copy the outputs to
+`app/src/main/assets/cosyvoice` before rebuilding.
 
 ## Limitations
 

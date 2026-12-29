@@ -17,8 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 /** Only changed by instrumentation, before the service starts. */
 internal object Tuning {
     var threads = 4
-    var poll = 50
-    var prefix = true
 }
 
 /** What to say and how. [style]: an instruction such as "Говори шёпотом", or blank. */
@@ -93,7 +91,10 @@ object Speech {
 
     private fun load(app: Context): Loaded {
         val t0 = SystemClock.elapsedRealtime()
-        val names = arrayOf("llm.gguf", "text_emb.bin", "flow.bin", "dit_a.tflite", "dit_b.tflite", "f0.tflite", "hift.tflite", "hift.bin")
+        val names = arrayOf(
+            "llm_prefill_gpu.tflite", "llm_decode_cpu.tflite", "speech_emb.bin", "text_emb.bin",
+            "flow.bin", "dit_a.tflite", "dit_b.tflite", "f0.tflite", "hift.tflite", "hift.bin",
+        )
         // compiled GPU programs, valid for this version of the app
         val cache = app.codeCacheDir.resolve("gpu").apply { mkdirs() }
         val files = names.map { app.assets.openFd("$ASSETS/$it") }
@@ -103,7 +104,7 @@ object Speech {
                 IntArray(names.size) { files[it].parcelFileDescriptor.fd },
                 LongArray(names.size) { files[it].startOffset },
                 LongArray(names.size) { files[it].length },
-                Tuning.threads, Tuning.poll, Tuning.prefix,
+                Tuning.threads,
             )
         } finally {
             files.forEach { it.close() }

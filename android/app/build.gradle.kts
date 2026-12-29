@@ -74,7 +74,7 @@ android {
 
     androidResources {
         // the models are mapped straight from the APK, never copied
-        noCompress += listOf("tflite", "gguf", "bin", "onnx", "voice")
+        noCompress += listOf("tflite", "bin", "onnx", "voice")
     }
 
     packaging {
@@ -115,7 +115,8 @@ val checkModelAssets = tasks.register("checkModelAssets") {
     val assets = file("src/main/assets/cosyvoice")
     doLast {
         val missing = listOf(
-            "llm.gguf", "text_emb.bin", "flow.bin", "dit_a.tflite", "dit_b.tflite", "f0.tflite", "hift.tflite", "hift.bin",
+            "llm_prefill_gpu.tflite", "llm_decode_cpu.tflite", "speech_emb.bin", "text_emb.bin",
+            "flow.bin", "dit_a.tflite", "dit_b.tflite", "f0.tflite", "hift.tflite", "hift.bin",
             "tokenizer.bin", "speech_tokenizer.onnx", "campplus.onnx",
         ).filter { !assets.resolve(it).exists() }
         if (missing.isNotEmpty()) throw GradleException("Missing in $assets: $missing. Make them with convert/all.sh (see README.md).")

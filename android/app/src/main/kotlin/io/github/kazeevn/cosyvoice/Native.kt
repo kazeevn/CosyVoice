@@ -18,7 +18,7 @@ internal object Native {
 
     external fun create(
         libDir: String, cacheDir: String, names: Array<String>, fds: IntArray, offsets: LongArray, sizes: LongArray,
-        threads: Int, poll: Int, prefix: Boolean,
+        threads: Int,
     ): Long
 
     external fun destroy(engine: Long)

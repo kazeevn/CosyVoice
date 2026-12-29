@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -53,6 +54,7 @@ class Env {
   ~Env() { LiteRtDestroyEnvironment(env); }
   Env(const Env&) = delete;
   LiteRtEnvironment env = nullptr;
+  std::mutex gpu_mutex;
 
  private:
   std::string dir_;
@@ -67,7 +69,8 @@ class Graph {
   };
 
   // threads: of the CPU; cache: directory for compiled GPU programs
-  Graph(Env& env, const Blob& file, Device device, int threads = 4, const std::string& cache = "") {
+  Graph(Env& env, const Blob& file, Device device, int threads = 4, const std::string& cache = "")
+      : env_(&env), device_(device) {
     CV_CHECK(LiteRtCreateModelFromFd(env.env, file.fd, file.offset, file.size, &model_));
     LiteRtOptions options;
     CV_CHECK(LiteRtCreateOptions(&options));
@@ -124,6 +127,8 @@ class Graph {
   Graph(const Graph&) = delete;
 
   void write(size_t i, const void* data, size_t bytes, size_t offset = 0) {
+    std::unique_lock<std::mutex> lock;
+    if (device_ == Device::kGpu) lock = std::unique_lock<std::mutex>(env_->gpu_mutex);
     void* p;
     CV_CHECK(LiteRtLockTensorBuffer(in.at(i).buffer, &p, kLiteRtTensorBufferLockModeWrite));
     memcpy(static_cast<char*>(p) + offset, data, bytes);
@@ -134,6 +139,8 @@ class Graph {
     write(i, v.data(), v.size() * 4);
   }
   void read(size_t i, void* data, size_t bytes, size_t offset = 0) {
+    std::unique_lock<std::mutex> lock;
+    if (device_ == Device::kGpu) lock = std::unique_lock<std::mutex>(env_->gpu_mutex);
     void* p;
     CV_CHECK(LiteRtLockTensorBuffer(out.at(i).buffer, &p, kLiteRtTensorBufferLockModeRead));
     memcpy(data, static_cast<char*>(p) + offset, bytes);
@@ -152,6 +159,8 @@ class Graph {
     CV_CHECK(LiteRtDuplicateTensorBuffer(in[i].buffer));
   }
   void run() {
+    std::unique_lock<std::mutex> lock;
+    if (device_ == Device::kGpu) lock = std::unique_lock<std::mutex>(env_->gpu_mutex);
     CV_CHECK(LiteRtRunCompiledModel(compiled_, 0, in_raw_.size(), in_raw_.data(), out_raw_.size(), out_raw_.data()));
   }
 
@@ -175,6 +184,8 @@ class Graph {
     return x;
   }
 
+  Env* env_ = nullptr;
+  Device device_ = Device::kCpu;
   LiteRtModel model_ = nullptr;
   LiteRtCompiledModel compiled_ = nullptr;
   std::vector<LiteRtTensorBuffer> in_raw_, out_raw_;

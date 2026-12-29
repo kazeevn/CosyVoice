@@ -48,8 +48,6 @@ public class DeviceTest {
     public void connect() throws Exception {
         Bundle args = InstrumentationRegistry.getArguments();
         Tuning.INSTANCE.setThreads(Integer.parseInt(args.getString("threads", "4")));
-        Tuning.INSTANCE.setPoll(Integer.parseInt(args.getString("poll", "50")));
-        Tuning.INSTANCE.setPrefix(Boolean.parseBoolean(args.getString("prefix", "true")));
         CountDownLatch ready = new CountDownLatch(1);
         AtomicInteger status = new AtomicInteger(-1);
         tts = new TextToSpeech(app, s -> { status.set(s); ready.countDown(); }, app.getPackageName());

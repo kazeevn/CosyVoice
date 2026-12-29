@@ -95,7 +95,8 @@ int main(int argc, char** argv) try {
       printf("\nDONE cancelled at %d ms: returned after %.0f ms, %.1f s of audio\n", ms, b, st.audio_ms / 1e3);
     }
   } else if (cmd == "llm") {  // VOICE SYSTEM TEXT [1]: tokens per second, alone
-    cv::Llm l(files);
+    cv::Env env(argv[1]);
+    cv::Llm l(env, files, "/data/local/tmp/cv3/cache");
     l.enter();
     auto v = voice(argv[4]);
     auto t = ints(argv[5]), u = ints(argv[6]);

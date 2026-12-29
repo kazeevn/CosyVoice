@@ -60,8 +60,7 @@ extern "C" {
 // The file descriptors only have to stay open during the call.
 JNIEXPORT jlong JNICALL Java_io_github_kazeevn_cosyvoice_Native_create(JNIEnv* env, jobject, jstring lib_dir, jstring cache_dir,
                                                                        jobjectArray names, jintArray fds, jlongArray offsets,
-                                                                       jlongArray sizes, jint threads, jint poll,
-                                                                       jboolean prefix) try {
+                                                                       jlongArray sizes, jint threads) try {
   std::map<std::string, cv::Blob> blobs;
   auto fd = ints(env, fds);
   std::vector<jlong> at(fd.size()), size(fd.size());
@@ -76,7 +75,7 @@ JNIEXPORT jlong JNICALL Java_io_github_kazeevn_cosyvoice_Native_create(JNIEnv* e
         if (i == blobs.end()) throw std::runtime_error("missing " + n);
         return i->second;
       },
-      str(env, cache_dir), {threads, poll, bool(prefix)}));
+      str(env, cache_dir), {threads}));
 } catch (const std::exception& e) {
   raise(env, e.what());
   return 0;

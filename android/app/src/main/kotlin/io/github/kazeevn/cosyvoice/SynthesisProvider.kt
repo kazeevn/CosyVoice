@@ -28,7 +28,8 @@ import java.util.concurrent.Executors
  *   failed. A stream that ends without either was cut off. Closing the read end also cancels, at the next audio.
  *
  * Requests are answered in arrival order. The language model already reads the next one while the previous one is being
- * rendered: have two under way to make use of that. Style and quality are those set in the app; the speed is always 1.
+ * rendered. Three requests let it continue past a short second sentence while the first is still rendering.
+ * Style and quality use the app settings. Speed is always 1.
  */
 class SynthesisProvider : ContentProvider() {
     private val generating = Executors.newSingleThreadExecutor { Thread(it, "cosyvoice-generate") }

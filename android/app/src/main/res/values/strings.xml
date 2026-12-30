@@ -13,6 +13,7 @@
     <string name="delete_voice">Delete the voice “%1$s”?</string>
     <string name="speed">Speed: %1$s×</string>
     <string name="quality">Quality</string>
+    <string name="q_fsu" translatable="false">FSU 3</string>
     <string name="q_fast">Fast</string>
     <string name="q_balanced">Balanced</string>
     <string name="q_best">Best</string>

@@ -34,9 +34,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -135,10 +132,10 @@ private fun Main(m: MainViewModel) {
             VoicePicker(m) { adding = true }
             Column {
                 Text(stringResource(R.string.quality), style = MaterialTheme.typography.titleSmall)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    val names = listOf(R.string.q_fast, R.string.q_balanced, R.string.q_best)
-                    Settings.STEPS.forEachIndexed { i, n ->
-                        SegmentedButton(m.steps == n, { m.quality(n) }, SegmentedButtonDefaults.itemShape(i, names.size)) { Text(stringResource(names[i])) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val modes = listOf(3 to R.string.q_fsu, 4 to R.string.q_fast, 6 to R.string.q_balanced, 10 to R.string.q_best)
+                    for ((steps, label) in modes) {
+                        FilterChip(m.steps == steps, { m.quality(steps) }, { Text(stringResource(label)) })
                     }
                 }
             }

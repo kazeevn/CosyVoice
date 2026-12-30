@@ -24,8 +24,6 @@ class Settings(context: Context) {
         set(v) = p.edit { putString("text", v) }
 
     companion object {
-        /** Steps of the diffusion solver; the models contain the tables for these. */
-        val STEPS = listOf(4, 6, 10)
-        const val DEFAULT_STEPS = 6
+        const val DEFAULT_STEPS = 3
     }
 }

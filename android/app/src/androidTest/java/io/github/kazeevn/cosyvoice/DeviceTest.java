@@ -194,7 +194,7 @@ public class DeviceTest {
         "Мы не знали его имени."
     };
 
-    /** Capture the first pass for comparison with unmodified Balanced output. */
+    /** Capture the first pass for audio quality comparisons. */
     private double benchmarkRequest(int i, DataInputStream in) throws Exception {
         ByteArrayOutputStream capture = i < PROSE.length ? new ByteArrayOutputStream() : null;
         double seconds = read(in, "bench-" + i, -1, capture);
@@ -226,7 +226,7 @@ public class DeviceTest {
         }
     }
 
-    /** Run explicitly with -e seconds 900. Keep two pipes in flight, in submission order. */
+    /** Run explicitly with -e seconds 900. Keep three pipes in flight, in submission order. */
     @Test
     public void sustained() throws Exception {
         Bundle args = InstrumentationRegistry.getArguments();
@@ -234,19 +234,20 @@ public class DeviceTest {
         int seconds = Integer.parseInt(args.getString("seconds"));
         assertTrue(seconds > 0);
         Settings settings = new Settings(app);
-        assertEquals(6, settings.getSteps());
+        assertEquals(3, settings.getSteps());
         assertEquals("", settings.getStyle());
         android.os.PowerManager pm = app.getSystemService(android.os.PowerManager.class);
         provide("warm-up", "Проверка.", -1);
         long start = SystemClock.elapsedRealtime(), prev = start, end = start + seconds * 1000L;
         long tail = end - Math.min(seconds * 500L, 300000L);
         double total = 0, last = 0;
-        ExecutorService pool = Executors.newFixedThreadPool(2);
+        final int inFlight = 3;
+        ExecutorService pool = Executors.newFixedThreadPool(inFlight);
         java.util.ArrayDeque<Future<Double>> queue = new java.util.ArrayDeque<>();
         try {
             int sent = 0, received = 0;
             while (prev < end) {
-                while (queue.size() < 2) {
+                while (queue.size() < inFlight) {
                     int i = sent++;
                     DataInputStream in = open("bench-" + i, PROSE[i % PROSE.length]);
                     queue.add(pool.submit(() -> benchmarkRequest(i, in)));
@@ -272,7 +273,7 @@ public class DeviceTest {
         }
     }
 
-    /** Two requests under way against one after another, taking turns because the phone warms up. */
+    /** Compare one, two and three requests in flight, taking turns because the phone warms up. */
     @Test
     public void overlap() throws Exception {
         String[] text = {
@@ -282,7 +283,7 @@ public class DeviceTest {
         provide("warm-up", "Проверка.", -1);
         double[] alone = new double[text.length];
         for (int round = 0; round < 2; round++) {
-            for (int threads = 1; threads <= 2; threads++) {
+            for (int threads = 1; threads <= 3; threads++) {
                 ExecutorService pool = Executors.newFixedThreadPool(threads);
                 long t = SystemClock.elapsedRealtime();
                 List<Future<Double>> all = new ArrayList<>();

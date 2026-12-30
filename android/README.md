@@ -35,6 +35,11 @@ What it took, in case you port something similar:
   Attention scores reach 2.7·10⁶, beyond fp16, so the mean of the keys is moved into a bias and softmax runs on
   scaled scores. Heads go in groups of 4 and grouped convolutions are split, or it is slow or doesn't compile.
   The result is within 1 % of the original in fp32.
+* **FSU 3** is the default quality. With [first-step unguided sampling](https://arxiv.org/html/2611.11179v1#S4),
+  the first step uses only the conditioned prediction. The two later steps use guidance as usual.
+  This takes five TPU calls per window, compared with eight for Fast, twelve for Balanced and twenty for Best.
+  Every other point of the six-step cosine schedule gives the three-step grid, so existing model files work.
+  A saved quality selection still applies to all clients, including Readest.
 * **One TPU graph** (`dit_full.tflite`) runs all 22 blocks in a single dispatch per guidance pass. In eight
   paired tests with 154 speech tokens, median flow time fell from 1,394 ms with two graphs to 1,347 ms
   with one. Both produced identical mel values. These timings cover flow matching alone.
@@ -47,12 +52,32 @@ What it took, in case you port something similar:
 
 ## Measurements
 
-Pixel 8a, cool, voice "Анастасия", a 14 s sentence. RTF is synthesis time / duration; below 1 is faster than real time.
+With the screen dozing, USB power and a 712 MHz A715 cap, FSU 3 used 2.48 J per generated second versus
+3.16 J for Balanced on the Pixel 8a. RTF was 0.876 and 0.949 respectively. These short native engine runs
+used two requests in flight, the same eight Russian sentences and the same voice. FSU 3 ran once and Balanced
+twice. Both scored 2.67% GigaAM WER. Energy is the sum of 24 Perfetto power rails, including background use.
+The tests exclude playback and model loading.
+
+With FSU 3 and three requests in flight, the same sentences produced 41.48 s of audio. The HiFT
+experiments rescaled the sine in the Snake activation by `1 / sqrt(abs(a))` before squaring it to
+avoid an FP16 overflow in `1 / a`. The release keeps FP32. The last column counts samples at the
+±0.99 output limit out of 995,520 samples per run.
+
+| HiFT GPU precision | Runs | J per generated second | RTF | Samples at limit |
+|---|---:|---:|---:|---:|
+| FP32 | 2 | 2.575 | 0.899 | 34 |
+| FP16 | 2 | 2.302 | 0.847 | 319 |
+| FP16 with FP32 accumulation | 1 | 2.221 | 0.851 | 33 |
+
+FP16 raised the RMS level by 1.41 dB. FP32 accumulation kept it within 0.01 dB of the release.
+The single mixed-precision run needs repetition before drawing conclusions about energy savings.
+
+Earlier measurements on a Pixel 8a, cool, voice "Анастасия", a 14 s sentence. RTF is synthesis time / duration; below 1 is faster than real time.
 
 | Quality | Diffusion steps | First sound | RTF | Similarity to the voice¹ |
 |---|---|---|---|---|
 | Fast | 4 | 3.4 s | 0.73 | 0.73 |
-| Balanced (default) | 6 | 3.5 s | 0.66 | 0.77 |
+| Balanced | 6 | 3.5 s | 0.66 | 0.77 |
 | Best | 10 | 5.9 s² | 1.01² | 0.79 |
 
 ¹ Cosine of the CAM++ speaker embeddings, mean of two voices. ² The phone was already warm.
@@ -166,7 +191,7 @@ adb install -r app/build/outputs/apk/androidTest/release/app-release-androidTest
 python3 benchmark.py work/sustained.log
 ```
 
-The test cycles through eight Russian sentences with two requests in flight at Balanced quality. It measures
+The test cycles through eight Russian sentences with three requests in flight at FSU 3 quality. It measures
 15 minutes after warm-up, then reports the last five minutes separately. It saves the first pass as 24 kHz
 mono PCM16 in the benchmark app's external `files/test` directory. The host log includes thermal status,
 A715 and GPU clocks, skin and battery temperatures, per-request timings, 5-rail power and `PARTIAL_SYSTEM_POWER`.

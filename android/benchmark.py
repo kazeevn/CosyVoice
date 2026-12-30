@@ -1,4 +1,4 @@
-"""Two-request Pixel 8a provider benchmark. Requires both APKs built with -Pcosyvoice.bench."""
+"""Three-request Pixel 8a provider benchmark. Requires both APKs built with -Pcosyvoice.bench."""
 import argparse
 import re
 import subprocess

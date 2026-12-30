@@ -18,7 +18,7 @@
 namespace cv {
 
 struct Params {
-  int steps = 6;              // diffusion steps (as exported: 4, 6 or 10)
+  int steps = 3;              // diffusion steps (3 with FSU, 4, 6 or 10 with guidance throughout)
   uint32_t seed = 0;
   bool prompt_llm = true;     // false: the voice only conditions the flow ("cross-lingual" and instruct modes)
   float speed = 1;
@@ -231,7 +231,7 @@ class Engine {
     const int room = flow_.frames() / 2 - prompt;
     constexpr double kToken = 40, kAfter = 500;  // ms: length of a token; vocoder and margin
     double& window = window_ms_[steps];
-    if (window == 0) window = steps * 205.;
+    if (window == 0) window = (steps == 3 ? 5 : 2 * steps) * 102.5;  // estimated ms per DiT call
     std::vector<int> t;
     std::vector<float> recent;  // mel of the last kContext tokens
     int done = 0;

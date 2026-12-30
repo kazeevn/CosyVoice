@@ -52,6 +52,8 @@ class Flow {
   int frames() const { return frames_; }
   double spent[3] = {};  // ms: write, DiT, read
   int nearest_steps(int n) const {
+    // Three-step FSU uses every other point of the exported six-step cosine grid.
+    if (n == 3 && schedules_.count(6)) return 3;
     auto i = schedules_.lower_bound(n);
     return i == schedules_.end() ? schedules_.rbegin()->first : i->first;
   }
@@ -62,7 +64,11 @@ class Flow {
                          const std::vector<float>& spk, int steps, const std::function<bool()>& cancelled) {
     const int n = 2 * (static_cast<int>(tokens.size()) - ahead), k = static_cast<int>(known.size()) / kMel;
     if (n > frames_ || k >= n) throw std::runtime_error("flow: " + std::to_string(n) + " frames, " + std::to_string(k) + " known");
-    const Schedule& s = schedules_.at(steps);
+    // First-step unguided sampling (arXiv:2611.11179, section IV). Only the first of the
+    // three steps starts below t=0.1. Skip the unconditional pass and use the conditional velocity directly.
+    const bool fsu = steps == 3;
+    const int stride = fsu ? 2 : 1;
+    const Schedule& s = schedules_.at(steps * stride);
     // columns of the transformer's input: x, known mel, tokens, speaker
     constexpr int w = 4 * kMel;
     std::vector<float> cond(static_cast<size_t>(frames_) * w), none(cond.size()), x(noise_, noise_ + n * kMel);
@@ -84,10 +90,11 @@ class Flow {
     std::fill(mask.begin() + n, mask.end(), kMasked);
     dit_.write(2, mask);
     std::vector<float> v[2];
-    for (int i = 0; i < steps; ++i) {
+    for (int i = 0; i < steps * stride; i += stride) {
+      const bool guided = !fsu || i != 0;
       dit_.write(1, s.blocks + i * kBlockMod, kBlockMod * sizeof(float));
       dit_.write(3, s.head + i * kHeadMod, kHeadMod * sizeof(float));
-      for (int pass = 0; pass < 2; ++pass) {
+      for (int pass = 0; pass < (guided ? 2 : 1); ++pass) {
         if (cancelled()) return {};
         auto& in = pass ? none : cond;
         for (int f = 0; f < n; ++f) memcpy(&in[static_cast<size_t>(f) * w], &x[f * kMel], kMel * 4);
@@ -99,7 +106,11 @@ class Flow {
         v[pass] = dit_.read(0);
         spent[0] += t1 - t0, spent[1] += t2 - t1, spent[2] += now_ms() - t2;
       }
-      float dt = s.t[i + 1] - s.t[i];
+      float dt = s.t[i + stride] - s.t[i];
+      if (!guided) {
+        for (size_t j = 0; j < x.size(); ++j) x[j] += dt * v[0][j];
+        continue;
+      }
       for (size_t j = 0; j < x.size(); ++j) x[j] += dt * ((1 + kGuidance) * v[0][j] - kGuidance * v[1][j]);
     }
     return {x.begin() + k * kMel, x.end()};

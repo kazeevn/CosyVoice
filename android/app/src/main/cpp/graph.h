@@ -87,7 +87,7 @@ class Graph {
     } else if (device == Device::kGpu) {
       add(options, "gpu_options", gpu_options +
                                       (cache.empty() ? "" : "\nserialization_dir = \"" + cache +
-                                       "\"\nmodel_cache_key = \"hift\"\nserialize_program_cache = true"));
+                                       "\"\nmodel_cache_key = \"hift_mixed\"\nserialize_program_cache = true"));
     }
     auto s = LiteRtCreateCompiledModel(env.env, model_, options, &compiled_);
     LiteRtDestroyOptions(options);
@@ -159,7 +159,7 @@ class Graph {
   }
 
   std::vector<Tensor> in, out;
-  static inline std::string gpu_options = "precision = 2";  // fp32: the vocoder overflows fp16 (1 / alpha of its Snake activations)
+  static inline std::string gpu_options = "precision = " + std::to_string(kLiteRtDelegatePrecisionFp16WithFp32Accum);
 
  private:
   // LiteRT's option builders (Lrt*Options) aren't exported by libLiteRt.so; what they pass on is TOML

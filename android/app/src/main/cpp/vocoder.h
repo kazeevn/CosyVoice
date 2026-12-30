@@ -15,7 +15,8 @@ class Vocoder {
   static constexpr int kHop = 480, kFft = 16, kStep = 4, kBins = 9, kPerFrame = kHop / kStep;
 
   Vocoder(Env& env, const Files& files, Device device, const std::string& cache = "")
-      : lin_(files("hift.bin")), f0_(env, files("f0.tflite"), Device::kCpu, 2), net_(env, files("hift.tflite"), device, 4, cache),
+      : lin_(files("hift.bin")), f0_(env, files("f0.tflite"), Device::kCpu, 2),
+        net_(env, files("hift_mixed.tflite"), device, 4, cache),
         window_(static_cast<int>(net_.in.at(0).bytes / (sizeof(float) * kMel))) {
     if (window_ <= kLeft + kAhead || net_.in.at(0).bytes != f0_.in.at(0).bytes)
       throw std::runtime_error("incompatible vocoder windows");

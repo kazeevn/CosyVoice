@@ -1,7 +1,7 @@
 """CosyVoice3's vocoder (CausalHiFTGenerator) -> two LiteRT graphs for windows of W mel frames.
 
 f0.tflite      [1, 80, W] mel -> [1, W] pitch in Hz
-hift.tflite    [1, 80, W] mel, [1, 18, 120 W + 1] STFT of the excitation -> [1, 18, 120 W + 1] log magnitude, phase
+hift_mixed.tflite  [1, 80, W] mel, [1, 18, 120 W + 1] STFT of the excitation -> [1, 18, 120 W + 1] log magnitude, phase
 hift.bin       the linear layer that mixes the 9 harmonics
 The excitation, its STFT and the inverse STFT are computed by the app (vocoder.h).
 Everything is causal but for 3 (f0) and 4 (mel) frames, so windows with enough left context reproduce the
@@ -76,7 +76,11 @@ class Res(nn.Module):
     @staticmethod
     def snake(x, a):
         a = a.view(1, -1, 1)
-        return x + torch.sin(x * a).pow(2) / a
+        # Some 1/a constants overflow FP16. Scale before squaring so the
+        # constant is only 1/sqrt(|a|), retaining the sign of negative alphas.
+        scale = a.abs().rsqrt()
+        y = torch.sin(x * a) * scale
+        return x + y.square() * a.sign()
 
     def forward(self, x):
         for i, (c1, c2) in enumerate(zip(self.c1, self.c2)):
@@ -141,7 +145,7 @@ def main():
     np.concatenate([lin.weight.numpy().ravel(), lin.bias.numpy()]).astype(np.float32).tofile(f'{out}/hift.bin')
     import litert_torch
     litert_torch.convert(f0, (mel,)).export(f'{out}/f0.tflite')
-    litert_torch.convert(dec, (mel, stft)).export(f'{out}/hift.tflite')
+    litert_torch.convert(dec, (mel, stft)).export(f'{out}/hift_mixed.tflite')
 
 
 if __name__ == '__main__':

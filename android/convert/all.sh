@@ -13,6 +13,6 @@ $PY convert/aot.py "$OUT/tpu" "$OUT/dit_full.tflite"
 $PY convert/export_hift.py $HF $OUT
 $PY convert/export_tokenizer.py $HF $OUT app/src/test/resources
 $PY convert/export_clone.py $HF $OUT
-cp --remove-destination $OUT/{llm_prefill_gpu.tflite,llm_decode_cpu.tflite,speech_emb.bin,text_emb.bin,flow.bin,f0.tflite,hift.tflite,hift.bin,tokenizer.bin,speech_tokenizer.onnx,campplus.onnx} "$OUT/tpu/dit_full.tflite" "$A/"
-# Avoid packaging the obsolete split graphs when updating an existing checkout.
-rm -f "$A"/dit_{a,b}.tflite
+cp --remove-destination $OUT/{llm_prefill_gpu.tflite,llm_decode_cpu.tflite,speech_emb.bin,text_emb.bin,flow.bin,f0.tflite,hift_mixed.tflite,hift.bin,tokenizer.bin,speech_tokenizer.onnx,campplus.onnx} "$OUT/tpu/dit_full.tflite" "$A/"
+# Avoid packaging the obsolete flow and vocoder graphs when updating an existing checkout.
+rm -f "$A"/dit_{a,b}.tflite "$A"/hift.tflite

@@ -19,7 +19,7 @@ Three stages run at the same time, each on the processor that suits it, all on L
 |---|---|---|
 | Language model (Qwen2, 0.5B): text → 25 speech tokens/s | GPU prefill (OpenCL fp16) + CPU decode (4 × Cortex-A715, XNNPACK), LiteRT | 4-bit block-32 weights (8-bit `lm_head`); the vocabulary is only the 6761 speech tokens |
 | Flow matching (DiT, 22 blocks): tokens → mel spectrogram | TPU, LiteRT, compiled ahead of time, Sustained Performance mode | Fixed 512-frame fp16 windows include 3 s of the voice and up to 1 s of preceding speech |
-| Vocoder (HiFT): mel → 24 kHz audio | GPU, LiteRT | fp32: 1/α of its Snake activations overflows fp16 |
+| Vocoder (HiFT): mel → 24 kHz audio | GPU, LiteRT | FP16 with FP32 accumulation |
 
 What it took, in case you port something similar:
 
@@ -58,18 +58,18 @@ used two requests in flight, the same eight Russian sentences and the same voice
 twice. Both scored 2.67% GigaAM WER. Energy is the sum of 24 Perfetto power rails, including background use.
 The tests exclude playback and model loading.
 
-With FSU 3 and three requests in flight, the same sentences produced 41.48 s of audio. The HiFT
-experiments rescaled the sine in the Snake activation by `1 / sqrt(abs(a))` before squaring it to
-avoid an FP16 overflow in `1 / a`. The release keeps FP32. The last column counts samples at the
-±0.99 output limit out of 995,520 samples per run.
+With FSU 3 and three requests in flight, the same sentences produced 41.48 s of audio. For both
+FP16 modes, the HiFT exporter rescales the sine in the Snake activation by `1 / sqrt(abs(a))` before
+squaring it to avoid an FP16 overflow in `1 / a`. The last column counts samples at the ±0.99
+output limit out of 995,520 samples per run.
 
 | HiFT GPU precision | Runs | J per generated second | RTF | Samples at limit |
 |---|---:|---:|---:|---:|
 | FP32 | 2 | 2.575 | 0.899 | 34 |
 | FP16 | 2 | 2.302 | 0.847 | 319 |
-| FP16 with FP32 accumulation | 1 | 2.221 | 0.851 | 33 |
+| FP16 with FP32 accumulation (default) | 1 | 2.221 | 0.851 | 33 |
 
-FP16 raised the RMS level by 1.41 dB. FP32 accumulation kept it within 0.01 dB of the release.
+FP16 raised the RMS level by 1.41 dB. FP32 accumulation kept it within 0.01 dB of the FP32 baseline.
 The single mixed-precision run needs repetition before drawing conclusions about energy savings.
 
 Earlier measurements on a Pixel 8a, cool, voice "Анастасия", a 14 s sentence. RTF is synthesis time / duration; below 1 is faster than real time.
@@ -108,8 +108,17 @@ Compiling the full DiT graph peaked at 9.2 GiB of host RAM. Allow extra headroom
 output directory. `convert/aot.py` runs LiteRT's compiler plugin directly to avoid holding an extra copy of
 the model in Python. The conversion steps have been tested individually.
 
-To upgrade an existing asset directory, only the flow model needs rebuilding. Run these commands in the
-conversion environment from `android/` before rebuilding the APK.
+To upgrade an existing asset directory from FP32 HiFT, regenerate the vocoder in the conversion
+environment from `android/` before rebuilding the APK. The new filename prevents accidental use
+of a graph whose Snake constants overflow in FP16.
+
+```bash
+python convert/export_hift.py work/hf work/models
+cp --remove-destination work/models/{f0.tflite,hift_mixed.tflite,hift.bin} app/src/main/assets/cosyvoice/
+rm -f app/src/main/assets/cosyvoice/hift.tflite
+```
+
+If the asset directory still contains the old split flow graphs, also rebuild the flow model.
 
 ```bash
 python convert/export_flow.py work/hf work/models

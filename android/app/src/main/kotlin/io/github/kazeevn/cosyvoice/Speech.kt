@@ -93,7 +93,7 @@ object Speech {
         val t0 = SystemClock.elapsedRealtime()
         val names = arrayOf(
             "llm_prefill_gpu.tflite", "llm_decode_cpu.tflite", "speech_emb.bin", "text_emb.bin",
-            "flow.bin", "dit_full.tflite", "f0.tflite", "hift.tflite", "hift.bin",
+            "flow.bin", "dit_full.tflite", "f0.tflite", "hift_mixed.tflite", "hift.bin",
         )
         // compiled GPU programs, valid for this version of the app
         val cache = app.codeCacheDir.resolve("gpu").apply { mkdirs() }

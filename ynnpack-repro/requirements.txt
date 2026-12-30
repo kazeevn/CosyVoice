@@ -1,0 +1,7 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+transformers==5.27.1
+numpy==2.5.5
+litert-torch==0.12.0
+litert-quantizer==0.13.0
+ai-edge-litert==2.5.0

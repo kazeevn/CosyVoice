@@ -1,0 +1,2485 @@
+{
+  "timestamp": "2026-12-30T15:55:45+0800",
+  "device": {
+    "model": "Pixel 8a",
+    "hardware": "akita",
+    "android_release": "17",
+    "sdk": "37",
+    "fingerprint": "google/akita/akita:17/CP4A.261205.008.B2/16937301:user/release-keys",
+    "kernel": "Linux localhost 6.1.172-android14-11-g685790ab5382-ab16614533 #1 SMP PREEMPT Thu Oct 15 05:03:47 UTC 2026 aarch64 Toybox",
+    "cpu_parts": {
+      "0xd46": 4,
+      "0xd4d": 4,
+      "0xd4e": 1
+    },
+    "cpu_features": "fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bti",
+    "max_freqs": {
+      "cpu0_max_mhz": 1704,
+      "cpu4_max_mhz": 2367,
+      "cpu8_max_mhz": 2914
+    }
+  },
+  "results": [
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4b32_v6761.tflite",
+      "backend": "xnn_f75",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 1958.6,
+      "run0_prefill_ms": 821.62,
+      "ss_prefill_ms": 813.51,
+      "ss_decode_tps": 39.42,
+      "ss_decode_ms_tok": 25.37,
+      "rss_mb": 469.7,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        32.228752,
+        32.46155
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4b32_v6761.tflite",
+      "backend": "ynn",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 1271.0,
+      "run0_prefill_ms": 1006.65,
+      "ss_prefill_ms": 966.63,
+      "ss_decode_tps": 33.21,
+      "ss_decode_ms_tok": 30.11,
+      "rss_mb": 475.8,
+      "max_diff": 0.114701,
+      "rmse": 0.0307273,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 998,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 242,
+          "subgraph": 0,
+          "name": "main"
+        },
+        {
+          "replaced": 169,
+          "total": 340,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 194,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/utils.cc:559 allow_blockwise was not true.": 168,
+        "third_party/tensorflow/lite/delegates/ynnpack/dot.cc:486 weights.dims->data[0] % 2 != 0 (1 != 0)": 1
+      },
+      "skin_c": [
+        32.46155,
+        32.94545
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4b32_v6761.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 928.0,
+      "run0_prefill_ms": 355.15,
+      "ss_prefill_ms": 344.41,
+      "ss_decode_tps": 93.03,
+      "ss_decode_ms_tok": 10.75,
+      "rss_mb": 470.3,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        32.94545,
+        32.94545
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4b32_v6761.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 962.3,
+      "run0_prefill_ms": 703.62,
+      "ss_prefill_ms": 685.07,
+      "ss_decode_tps": 48.49,
+      "ss_decode_ms_tok": 20.62,
+      "rss_mb": 476.9,
+      "max_diff": 0.114701,
+      "rmse": 0.0307273,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 998,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 242,
+          "subgraph": 0,
+          "name": "main"
+        },
+        {
+          "replaced": 169,
+          "total": 340,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 194,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/utils.cc:559 allow_blockwise was not true.": 168,
+        "third_party/tensorflow/lite/delegates/ynnpack/dot.cc:486 weights.dims->data[0] % 2 != 0 (1 != 0)": 1
+      },
+      "skin_c": [
+        32.94545,
+        33.299202
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4b32_v6761.tflite",
+      "backend": "ynn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 974.5,
+      "run0_prefill_ms": 725.9,
+      "ss_prefill_ms": 1720.64,
+      "ss_decode_tps": 18.39,
+      "ss_decode_ms_tok": 54.36,
+      "rss_mb": 476.8,
+      "max_diff": 0.114701,
+      "rmse": 0.0307273,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 998,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 242,
+          "subgraph": 0,
+          "name": "main"
+        },
+        {
+          "replaced": 169,
+          "total": 340,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 194,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/utils.cc:559 allow_blockwise was not true.": 168,
+        "third_party/tensorflow/lite/delegates/ynnpack/dot.cc:486 weights.dims->data[0] % 2 != 0 (1 != 0)": 1
+      },
+      "skin_c": [
+        33.86065,
+        35.0026
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4c_v6762.tflite",
+      "backend": "xnn_f75",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 1757.1,
+      "run0_prefill_ms": 697.38,
+      "ss_prefill_ms": 712.64,
+      "ss_decode_tps": 42.99,
+      "ss_decode_ms_tok": 23.26,
+      "rss_mb": 433.7,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        35.0026,
+        35.548603
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4c_v6762.tflite",
+      "backend": "ynn",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 1011.3,
+      "run0_prefill_ms": 1110.43,
+      "ss_prefill_ms": 1061.35,
+      "ss_decode_tps": 30.17,
+      "ss_decode_ms_tok": 33.14,
+      "rss_mb": 441.5,
+      "max_diff": 0.166504,
+      "rmse": 0.0367365,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1167,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        35.548603,
+        35.795853
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4c_v6762.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 1244.7,
+      "run0_prefill_ms": 333.16,
+      "ss_prefill_ms": 317.69,
+      "ss_decode_tps": 100.93,
+      "ss_decode_ms_tok": 9.91,
+      "rss_mb": 433.8,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        35.795853,
+        35.8146
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4c_v6762.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 38.7,
+      "run0_prefill_ms": 1045.16,
+      "ss_prefill_ms": 696.83,
+      "ss_decode_tps": 46.11,
+      "ss_decode_ms_tok": 21.69,
+      "rss_mb": 443.9,
+      "max_diff": 0.166504,
+      "rmse": 0.0367365,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1167,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        35.8146,
+        35.92305
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w8c_v6762.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 1339.7,
+      "run0_prefill_ms": 527.4,
+      "ss_prefill_ms": 515.51,
+      "ss_decode_tps": 62.17,
+      "ss_decode_ms_tok": 16.08,
+      "rss_mb": 780.6,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        35.92305,
+        36.3349
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w8c_v6762.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 106.5,
+      "run0_prefill_ms": 1350.07,
+      "ss_prefill_ms": 911.7,
+      "ss_decode_tps": 35.1,
+      "ss_decode_ms_tok": 28.49,
+      "rss_mb": 791.4,
+      "max_diff": 0.134081,
+      "rmse": 0.0371858,
+      "argmax_match": 0,
+      "delegations": [
+        {
+          "replaced": 1167,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        36.3349,
+        37.03715
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_decode"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_pf128_w4b32_v6761.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 3296.0,
+      "run0_prefill_ms": 361.54,
+      "ss_prefill_ms": 338.72,
+      "ss_decode_tps": 90.11,
+      "ss_decode_ms_tok": 11.1,
+      "rss_mb": 680.8,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1007,
+          "total": 1062,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 0,
+          "name": "prefill_128"
+        },
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 1,
+          "name": "decode"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.03715,
+        37.38745
+      ],
+      "a715_max_mhz": [
+        2367,
+        2130
+      ],
+      "group": "llm_pf128"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_pf128_w4b32_v6761.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 1854.5,
+      "run0_prefill_ms": 670.78,
+      "ss_prefill_ms": 724.98,
+      "ss_decode_tps": 25.28,
+      "ss_decode_ms_tok": 39.55,
+      "rss_mb": 699.0,
+      "max_diff": 0.129895,
+      "rmse": 0.0307681,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1131,
+          "total": 1344,
+          "delegate": "YNNPackDelegate",
+          "partitions": 234,
+          "subgraph": 0,
+          "name": "prefill_128"
+        },
+        {
+          "replaced": 998,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 242,
+          "subgraph": 1,
+          "name": "decode"
+        },
+        {
+          "replaced": 163,
+          "total": 330,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 187,
+          "subgraph": 0,
+          "name": "prefill_128"
+        },
+        {
+          "replaced": 169,
+          "total": 340,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 194,
+          "subgraph": 1,
+          "name": "decode"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/utils.cc:559 allow_blockwise was not true.": 331,
+        "third_party/tensorflow/lite/delegates/ynnpack/dot.cc:486 weights.dims->data[0] % 2 != 0 (1 != 0)": 1
+      },
+      "skin_c": [
+        37.228603,
+        36.739605
+      ],
+      "a715_max_mhz": [
+        2367,
+        2130
+      ],
+      "group": "llm_pf128"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_pf128_w4c_v6762.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 2950.2,
+      "run0_prefill_ms": 291.33,
+      "ss_prefill_ms": 238.84,
+      "ss_decode_tps": 99.57,
+      "ss_decode_ms_tok": 10.04,
+      "rss_mb": 629.7,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1007,
+          "total": 1062,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 0,
+          "name": "prefill_128"
+        },
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 1,
+          "name": "decode"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        36.247,
+        36.03965
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_pf128"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_pf128_w4c_v6762.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 88.8,
+      "run0_prefill_ms": 1039.01,
+      "ss_prefill_ms": 460.58,
+      "ss_decode_tps": 46.78,
+      "ss_decode_ms_tok": 21.38,
+      "rss_mb": 482.2,
+      "max_diff": 0.126171,
+      "rmse": 0.031518,
+      "argmax_match": 0,
+      "delegations": [
+        {
+          "replaced": 1294,
+          "total": 1344,
+          "delegate": "YNNPackDelegate",
+          "partitions": 48,
+          "subgraph": 0,
+          "name": "prefill_128"
+        },
+        {
+          "replaced": 1167,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 1,
+          "name": "decode"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        36.03965,
+        36.2176
+      ],
+      "a715_max_mhz": [
+        2367,
+        2130
+      ],
+      "group": "llm_pf128"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_pf128_w8c_v6762.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 2342.6,
+      "run0_prefill_ms": 320.43,
+      "ss_prefill_ms": 231.48,
+      "ss_decode_tps": 46.7,
+      "ss_decode_ms_tok": 21.41,
+      "rss_mb": 1139.3,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1007,
+          "total": 1062,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 0,
+          "name": "prefill_128"
+        },
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 1,
+          "name": "decode"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        36.3404,
+        35.9743
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "llm_pf128"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_pf128_w8c_v6762.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 192.5,
+      "run0_prefill_ms": 1116.97,
+      "ss_prefill_ms": 432.36,
+      "ss_decode_tps": 32.81,
+      "ss_decode_ms_tok": 30.48,
+      "rss_mb": 821.1,
+      "max_diff": 0.130792,
+      "rmse": 0.0320561,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1294,
+          "total": 1344,
+          "delegate": "YNNPackDelegate",
+          "partitions": 48,
+          "subgraph": 0,
+          "name": "prefill_128"
+        },
+        {
+          "replaced": 1167,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 1,
+          "name": "decode"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        35.9743,
+        36.18545
+      ],
+      "a715_max_mhz": [
+        2367,
+        2245
+      ],
+      "group": "llm_pf128"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4b32_v6761.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 2317.8,
+      "run0_prefill_ms": 386.82,
+      "ss_prefill_ms": 432.76,
+      "ss_decode_tps": 74.63,
+      "ss_decode_ms_tok": 13.4,
+      "rss_mb": 464.5,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        36.716602,
+        38.062855
+      ],
+      "a715_max_mhz": [
+        2367,
+        1418
+      ],
+      "power": {
+        "samples": 4,
+        "total_w": 2.7978475,
+        "rails_w": {
+          "S2S_VDD_G3D": 0.0008825,
+          "S2M_VDD_CPUCL2": 0.0045024999999999996,
+          "S7M_VDD_TPU": 0.0,
+          "S3M_VDD_CPUCL1": 1.9538325,
+          "S4M_VDD_CPUCL0": 0.83863
+        },
+        "mj_per_tok": 37.48958193755862
+      },
+      "group": "llm_power"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4b32_v6761.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 972.4,
+      "run0_prefill_ms": 1234.47,
+      "ss_prefill_ms": 1702.84,
+      "ss_decode_tps": 18.6,
+      "ss_decode_ms_tok": 53.75,
+      "rss_mb": 471.0,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 998,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 242,
+          "subgraph": 0,
+          "name": "main"
+        },
+        {
+          "replaced": 169,
+          "total": 340,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 194,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/utils.cc:559 allow_blockwise was not true.": 168,
+        "third_party/tensorflow/lite/delegates/ynnpack/dot.cc:486 weights.dims->data[0] % 2 != 0 (1 != 0)": 1
+      },
+      "skin_c": [
+        36.3967,
+        38.317852
+      ],
+      "a715_max_mhz": [
+        2367,
+        1418
+      ],
+      "power": {
+        "samples": 9,
+        "total_w": 2.0549255555555557,
+        "rails_w": {
+          "S2S_VDD_G3D": 0.00217,
+          "S2M_VDD_CPUCL2": 0.011315555555555554,
+          "S7M_VDD_TPU": 0.0,
+          "S3M_VDD_CPUCL1": 1.488841111111111,
+          "S4M_VDD_CPUCL0": 0.5525988888888889
+        },
+        "mj_per_tok": 110.47986857825568
+      },
+      "group": "llm_power"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4c_v6762.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 2129.5,
+      "run0_prefill_ms": 432.53,
+      "ss_prefill_ms": 385.38,
+      "ss_decode_tps": 83.83,
+      "ss_decode_ms_tok": 11.93,
+      "rss_mb": 428.6,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        36.902103,
+        38.48455
+      ],
+      "a715_max_mhz": [
+        2367,
+        1418
+      ],
+      "power": {
+        "samples": 4,
+        "total_w": 2.7783725,
+        "rails_w": {
+          "S2S_VDD_G3D": 0.0008874999999999999,
+          "S2M_VDD_CPUCL2": 0.0045375,
+          "S7M_VDD_TPU": 0.0,
+          "S3M_VDD_CPUCL1": 1.9148200000000002,
+          "S4M_VDD_CPUCL0": 0.8581275
+        },
+        "mj_per_tok": 33.142938088989624
+      },
+      "group": "llm_power"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w4c_v6762.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 49.0,
+      "run0_prefill_ms": 1056.01,
+      "ss_prefill_ms": 883.56,
+      "ss_decode_tps": 35.89,
+      "ss_decode_ms_tok": 27.86,
+      "rss_mb": 438.2,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1167,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.192047,
+        38.43825
+      ],
+      "a715_max_mhz": [
+        2367,
+        1418
+      ],
+      "power": {
+        "samples": 6,
+        "total_w": 2.0851883333333334,
+        "rails_w": {
+          "S2S_VDD_G3D": 0.0008983333333333333,
+          "S2M_VDD_CPUCL2": 0.00552,
+          "S7M_VDD_TPU": 0.0,
+          "S3M_VDD_CPUCL1": 1.4689083333333335,
+          "S4M_VDD_CPUCL0": 0.6098616666666666
+        },
+        "mj_per_tok": 58.099424166434474
+      },
+      "group": "llm_power"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w8c_v6762.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 1942.1,
+      "run0_prefill_ms": 684.82,
+      "ss_prefill_ms": 688.21,
+      "ss_decode_tps": 46.35,
+      "ss_decode_ms_tok": 21.58,
+      "rss_mb": 773.4,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 918,
+          "total": 972,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 50,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        36.8857,
+        38.228703
+      ],
+      "a715_max_mhz": [
+        2367,
+        2130
+      ],
+      "power": {
+        "samples": 5,
+        "total_w": 2.0968120000000003,
+        "rails_w": {
+          "S2S_VDD_G3D": 0.0008619999999999999,
+          "S2M_VDD_CPUCL2": 0.003466,
+          "S7M_VDD_TPU": 0.0,
+          "S3M_VDD_CPUCL1": 1.380856,
+          "S4M_VDD_CPUCL0": 0.711628
+        },
+        "mj_per_tok": 45.23866235167206
+      },
+      "group": "llm_power"
+    },
+    {
+      "mode": "llm",
+      "model": "qwen2_dec_w8c_v6762.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 103.6,
+      "run0_prefill_ms": 1396.67,
+      "ss_prefill_ms": 1223.79,
+      "ss_decode_tps": 26.28,
+      "ss_decode_ms_tok": 38.04,
+      "rss_mb": 783.3,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1167,
+          "total": 1217,
+          "delegate": "YNNPackDelegate",
+          "partitions": 49,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.934753,
+        38.9049
+      ],
+      "a715_max_mhz": [
+        2367,
+        1418
+      ],
+      "power": {
+        "samples": 9,
+        "total_w": 1.7544333333333335,
+        "rails_w": {
+          "S2S_VDD_G3D": 0.0008644444444444445,
+          "S2M_VDD_CPUCL2": 0.0031666666666666666,
+          "S7M_VDD_TPU": 0.0,
+          "S3M_VDD_CPUCL1": 1.1539666666666668,
+          "S4M_VDD_CPUCL0": 0.5964355555555555
+        },
+        "mj_per_tok": 66.75925925925927
+      },
+      "group": "llm_power"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4b32_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 23.66,
+      "first_ms": 0.713,
+      "mean_ms": 0.047,
+      "p50_ms": 0.0466,
+      "min_ms": 0.0457,
+      "rss_mb": 44.1,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.610252,
+        37.610252
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4b32_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 15.92,
+      "first_ms": 0.226,
+      "mean_ms": 0.0483,
+      "p50_ms": 0.0476,
+      "min_ms": 0.0459,
+      "rss_mb": 43.6,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/utils.cc:559 allow_blockwise was not true.": 1
+      },
+      "skin_c": [
+        37.610252,
+        37.610252
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4b32_m1_n6761.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 21.79,
+      "first_ms": 0.301,
+      "mean_ms": 0.0633,
+      "p50_ms": 0.0626,
+      "min_ms": 0.0614,
+      "rss_mb": 45.3,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.610252,
+        37.644455
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4b32_m1_n6761.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 20.75,
+      "first_ms": 0.279,
+      "mean_ms": 0.0632,
+      "p50_ms": 0.0627,
+      "min_ms": 0.0613,
+      "rss_mb": 46.0,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/dot.cc:486 weights.dims->data[0] % 2 != 0 (1 != 0)": 1
+      },
+      "skin_c": [
+        37.644455,
+        37.644455
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4b64_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 23.14,
+      "first_ms": 0.256,
+      "mean_ms": 0.0437,
+      "p50_ms": 0.0432,
+      "min_ms": 0.0416,
+      "rss_mb": 43.4,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.644455,
+        37.644455
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4b64_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 14.07,
+      "first_ms": 0.157,
+      "mean_ms": 0.0425,
+      "p50_ms": 0.0419,
+      "min_ms": 0.0413,
+      "rss_mb": 43.5,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/utils.cc:559 allow_blockwise was not true.": 1
+      },
+      "skin_c": [
+        37.644455,
+        37.644455
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 18.04,
+      "first_ms": 0.221,
+      "mean_ms": 0.0409,
+      "p50_ms": 0.0404,
+      "min_ms": 0.0394,
+      "rss_mb": 42.2,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.644455,
+        37.644455
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 5.54,
+      "first_ms": 7.886,
+      "mean_ms": 0.0733,
+      "p50_ms": 0.0754,
+      "min_ms": 0.0649,
+      "rss_mb": 43.8,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.644455,
+        37.644455
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n6761.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 25.83,
+      "first_ms": 0.323,
+      "mean_ms": 0.059,
+      "p50_ms": 0.0592,
+      "min_ms": 0.0525,
+      "rss_mb": 44.8,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.52115,
+        37.52115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n6761.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 26.05,
+      "first_ms": 0.339,
+      "mean_ms": 0.0544,
+      "p50_ms": 0.0535,
+      "min_ms": 0.0525,
+      "rss_mb": 43.9,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/dot.cc:486 weights.dims->data[0] % 2 != 0 (1 != 0)": 1
+      },
+      "skin_c": [
+        37.52115,
+        37.52115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 13.81,
+      "first_ms": 0.32,
+      "mean_ms": 0.0649,
+      "p50_ms": 0.0558,
+      "min_ms": 0.0427,
+      "rss_mb": 47.6,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.52115,
+        37.52115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 2.67,
+      "first_ms": 4.943,
+      "mean_ms": 0.0715,
+      "p50_ms": 0.0714,
+      "min_ms": 0.0631,
+      "rss_mb": 47.6,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.52115,
+        37.52115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n6761.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 28.39,
+      "first_ms": 0.539,
+      "mean_ms": 0.0621,
+      "p50_ms": 0.0617,
+      "min_ms": 0.0565,
+      "rss_mb": 51.0,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.52115,
+        37.52115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n6761.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 2.71,
+      "first_ms": 8.826,
+      "mean_ms": 0.0918,
+      "p50_ms": 0.0901,
+      "min_ms": 0.0811,
+      "rss_mb": 50.6,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.52115,
+        37.52115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_wo_w4_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 5.34,
+      "first_ms": 58.068,
+      "mean_ms": 2.0697,
+      "p50_ms": 2.0591,
+      "min_ms": 1.99,
+      "rss_mb": 78.1,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 2,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 2,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.52115,
+        37.52115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_wo_w4_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 6.12,
+      "first_ms": 30.841,
+      "mean_ms": 2.8731,
+      "p50_ms": 2.8576,
+      "min_ms": 2.6453,
+      "rss_mb": 62.1,
+      "max_diff": 9.53674e-07,
+      "rmse": 1.25929e-07,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 2,
+          "delegate": "YNNPackDelegate",
+          "partitions": 2,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {
+        "third_party/tensorflow/lite/delegates/ynnpack/elementwise.cc:447 IsTensorSupported(input) was not true.": 1
+      },
+      "skin_c": [
+        37.52115,
+        37.425102
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_delegation"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 20.02,
+      "first_ms": 0.261,
+      "mean_ms": 0.1378,
+      "p50_ms": 0.1366,
+      "min_ms": 0.1351,
+      "rss_mb": 43.2,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.425102,
+        37.425102
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 11.01,
+      "first_ms": 0.282,
+      "mean_ms": 0.2062,
+      "p50_ms": 0.2045,
+      "min_ms": 0.2005,
+      "rss_mb": 43.7,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.425102,
+        37.425102
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 2,
+      "cores": 4567,
+      "load_ms": 16.82,
+      "first_ms": 0.229,
+      "mean_ms": 0.073,
+      "p50_ms": 0.0724,
+      "min_ms": 0.0716,
+      "rss_mb": 43.3,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.425102,
+        37.425102
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 2,
+      "cores": 4567,
+      "load_ms": 2.35,
+      "first_ms": 5.662,
+      "mean_ms": 0.1146,
+      "p50_ms": 0.1135,
+      "min_ms": 0.1123,
+      "rss_mb": 44.2,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.425102,
+        37.425102
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 17.3,
+      "first_ms": 0.208,
+      "mean_ms": 0.0406,
+      "p50_ms": 0.0403,
+      "min_ms": 0.0396,
+      "rss_mb": 43.1,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.425102,
+        37.543602
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 3.9,
+      "first_ms": 6.096,
+      "mean_ms": 0.0754,
+      "p50_ms": 0.0743,
+      "min_ms": 0.0643,
+      "rss_mb": 43.5,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.543602,
+        37.543602
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 1,
+      "cores": 8,
+      "load_ms": 15.99,
+      "first_ms": 0.153,
+      "mean_ms": 0.0734,
+      "p50_ms": 0.0669,
+      "min_ms": 0.0665,
+      "rss_mb": 43.5,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.543602,
+        37.543602
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 1,
+      "cores": 8,
+      "load_ms": 6.78,
+      "first_ms": 0.19,
+      "mean_ms": 0.1016,
+      "p50_ms": 0.1049,
+      "min_ms": 0.0895,
+      "rss_mb": 44.0,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.543602,
+        37.543602
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 11.86,
+      "first_ms": 0.658,
+      "mean_ms": 0.1275,
+      "p50_ms": 0.1263,
+      "min_ms": 0.1256,
+      "rss_mb": 45.8,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.543602,
+        37.543602
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 13.88,
+      "first_ms": 0.652,
+      "mean_ms": 0.1538,
+      "p50_ms": 0.1517,
+      "min_ms": 0.1484,
+      "rss_mb": 48.1,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.543602,
+        37.543602
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 2,
+      "cores": 4567,
+      "load_ms": 13.5,
+      "first_ms": 0.3,
+      "mean_ms": 0.0653,
+      "p50_ms": 0.0624,
+      "min_ms": 0.0604,
+      "rss_mb": 46.3,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.543602,
+        37.543602
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 2,
+      "cores": 4567,
+      "load_ms": 2.25,
+      "first_ms": 6.124,
+      "mean_ms": 0.0934,
+      "p50_ms": 0.0929,
+      "min_ms": 0.0887,
+      "rss_mb": 48.1,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.543602,
+        37.543602
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 14.37,
+      "first_ms": 0.214,
+      "mean_ms": 0.0741,
+      "p50_ms": 0.0556,
+      "min_ms": 0.0438,
+      "rss_mb": 45.9,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.543602,
+        37.57115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 2.36,
+      "first_ms": 8.269,
+      "mean_ms": 0.0772,
+      "p50_ms": 0.0749,
+      "min_ms": 0.0668,
+      "rss_mb": 47.8,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.57115,
+        37.57115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 1,
+      "cores": 8,
+      "load_ms": 8.95,
+      "first_ms": 0.217,
+      "mean_ms": 0.1097,
+      "p50_ms": 0.1092,
+      "min_ms": 0.1019,
+      "rss_mb": 45.9,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.57115,
+        37.57115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m1_n4864.tflite",
+      "backend": "ynn",
+      "threads": 1,
+      "cores": 8,
+      "load_ms": 7.01,
+      "first_ms": 0.254,
+      "mean_ms": 0.1177,
+      "p50_ms": 0.1168,
+      "min_ms": 0.1149,
+      "rss_mb": 48.1,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.57115,
+        37.57115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m128_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 18.84,
+      "first_ms": 5.475,
+      "mean_ms": 5.3233,
+      "p50_ms": 5.3269,
+      "min_ms": 5.1488,
+      "rss_mb": 49.4,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.57115,
+        37.57115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m128_n4864.tflite",
+      "backend": "ynn",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 8.32,
+      "first_ms": 6.747,
+      "mean_ms": 6.2506,
+      "p50_ms": 6.2308,
+      "min_ms": 6.1764,
+      "rss_mb": 51.7,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.57115,
+        37.57115
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m128_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 19.14,
+      "first_ms": 2.049,
+      "mean_ms": 1.3146,
+      "p50_ms": 1.3118,
+      "min_ms": 1.2896,
+      "rss_mb": 49.4,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.57115,
+        37.5755
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w4c_m128_n4864.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 4.64,
+      "first_ms": 8.773,
+      "mean_ms": 1.7905,
+      "p50_ms": 1.7877,
+      "min_ms": 1.7346,
+      "rss_mb": 51.9,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.5755,
+        37.5755
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m128_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 16.23,
+      "first_ms": 4.644,
+      "mean_ms": 4.5228,
+      "p50_ms": 4.5256,
+      "min_ms": 4.4292,
+      "rss_mb": 53.2,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.5755,
+        37.5755
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m128_n4864.tflite",
+      "backend": "ynn",
+      "threads": 1,
+      "cores": 4567,
+      "load_ms": 14.42,
+      "first_ms": 5.352,
+      "mean_ms": 4.9122,
+      "p50_ms": 4.8964,
+      "min_ms": 4.8654,
+      "rss_mb": 56.5,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.5755,
+        37.5755
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m128_n4864.tflite",
+      "backend": "xnn_f75",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 16.32,
+      "first_ms": 1.355,
+      "mean_ms": 1.1363,
+      "p50_ms": 1.1299,
+      "min_ms": 1.1165,
+      "rss_mb": 53.6,
+      "max_diff": -1,
+      "rmse": -1,
+      "argmax_match": -1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "TfLiteXNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.5755,
+        37.5755
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    },
+    {
+      "mode": "fc",
+      "model": "fc_w8c_m128_n4864.tflite",
+      "backend": "ynn",
+      "threads": 4,
+      "cores": 4567,
+      "load_ms": 2.73,
+      "first_ms": 5.385,
+      "mean_ms": 1.3577,
+      "p50_ms": 1.3544,
+      "min_ms": 1.3163,
+      "rss_mb": 56.7,
+      "max_diff": 0,
+      "rmse": 0,
+      "argmax_match": 1,
+      "delegations": [
+        {
+          "replaced": 1,
+          "total": 1,
+          "delegate": "YNNPackDelegate",
+          "partitions": 1,
+          "subgraph": 0,
+          "name": "main"
+        }
+      ],
+      "errors": {},
+      "skin_c": [
+        37.5755,
+        37.5755
+      ],
+      "a715_max_mhz": [
+        2367,
+        2367
+      ],
+      "group": "fc_scaling"
+    }
+  ]
+}
